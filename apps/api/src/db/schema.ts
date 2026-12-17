@@ -9,6 +9,8 @@ export const users = sqliteTable('users', {
   passwordHash: text('password_hash').notNull(),
   totpSecret: text('totp_secret'),
   totpEnabled: integer('totp_enabled', { mode: 'boolean' }).notNull().default(false),
+  /** 'admin' = beheerder, 'user' = gebruiker. */
+  role: text('role', { enum: ['admin', 'user'] }).notNull().default('user'),
   createdAt: integer('created_at').notNull(),
 });
 

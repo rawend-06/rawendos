@@ -58,11 +58,48 @@ export const disableTwoFactorSchema = z.object({
   code: z.string().trim().min(6, 'Vul de code in').max(16),
 });
 
+/**
+ * Rollen:
+ *  - admin: beheerder, mag alles (server, websites, gebruikers, ...)
+ *  - user: gebruiker, alleen de persoonlijke onderdelen (agenda, taken, notities, ...)
+ */
+export const roles = ['admin', 'user'] as const;
+export type Role = (typeof roles)[number];
+export const roleSchema = z.enum(roles, 'Kies een rol');
+
+export const roleLabels: Record<Role, string> = { admin: 'Beheerder', user: 'Gebruiker' };
+
 export interface PublicUser {
   id: number;
   username: string;
   displayName: string;
+  role: Role;
   twoFactorEnabled: boolean;
+}
+
+// ---------------------------------------------------------------- gebruikersbeheer (alleen beheerder)
+
+export const createUserSchema = z.object({
+  username: usernameSchema,
+  displayName: displayNameSchema,
+  password: passwordSchema,
+  role: roleSchema.default('user'),
+});
+export type CreateUserInput = z.input<typeof createUserSchema>;
+
+export const updateUserSchema = z.object({
+  displayName: displayNameSchema.optional(),
+  role: roleSchema.optional(),
+});
+export type UpdateUserInput = z.infer<typeof updateUserSchema>;
+
+export const resetPasswordSchema = z.object({ password: passwordSchema });
+
+export interface ManagedUser extends PublicUser {
+  createdAt: number;
+  /** Laatste activiteit op een toestel dat nog ingelogd is (null = nu nergens ingelogd). */
+  lastSeenAt: number | null;
+  sessions: number;
 }
 
 export interface AuthStatus {

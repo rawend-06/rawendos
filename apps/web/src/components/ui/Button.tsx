@@ -7,10 +7,10 @@ type Size = 'sm' | 'md' | 'lg' | 'icon';
 
 const variants: Record<Variant, string> = {
   primary:
-    'text-accent-fg bg-[linear-gradient(180deg,color-mix(in_oklab,var(--accent)_88%,white),var(--accent))] shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_8px_20px_-8px_var(--accent)] hover:brightness-110',
-  secondary: 'glass text-fg hover:bg-surface-2',
+    'bg-brand text-accent-fg shadow-[inset_0_1px_0_rgb(255_255_255/0.28),inset_0_-1px_0_rgb(0_0_0/0.15),0_10px_24px_-10px_var(--accent)] hover:brightness-110 hover:shadow-[inset_0_1px_0_rgb(255_255_255/0.28),0_14px_30px_-10px_var(--accent)]',
+  secondary: 'border border-line-strong bg-surface-2 text-fg shadow-[inset_0_1px_0_var(--highlight)] hover:border-accent/35 hover:bg-surface-solid',
   ghost: 'text-muted hover:text-fg hover:bg-sunken',
-  danger: 'text-white bg-danger/90 hover:bg-danger shadow-[0_8px_20px_-10px_var(--danger)]',
+  danger: 'text-white bg-[linear-gradient(135deg,#f43f5e,#e11d48)] shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_10px_22px_-10px_#f43f5e] hover:brightness-110',
 };
 
 const sizes: Record<Size, string> = {

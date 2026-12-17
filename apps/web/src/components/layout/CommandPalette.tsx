@@ -1,8 +1,10 @@
 import { Command } from 'cmdk';
 import { useNavigate } from '@tanstack/react-router';
+import { toneClass, type Tone } from '@/components/ui/Tile';
+import { cn } from '@/lib/cn';
 import { Keyboard, LogOut, Monitor, Moon, Search, Sun, type LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { navGroups } from '@/app/nav';
+import { useNav } from '@/app/nav';
 import { useTheme } from '@/app/theme';
 import { Badge, Kbd } from '@/components/ui/Badge';
 import { Dialog } from '@/components/ui/Dialog';
@@ -19,6 +21,7 @@ interface Props {
  * In latere fases komen hier sites, containers, notities, taken, ... bij.
  */
 export function CommandPalette({ open, onOpenChange, onShowShortcuts }: Props) {
+  const { groups: navGroups } = useNav();
   const navigate = useNavigate();
   const { setPreference } = useTheme();
   const logout = useLogout();
@@ -51,6 +54,7 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts }: Props) {
                   value={item.label}
                   keywords={[item.description, ...item.features]}
                   icon={item.icon}
+                  tone={item.tone}
                   onSelect={() => run(() => void navigate({ to: item.path }))}
                   trailing={
                     <span className="flex items-center gap-2">
@@ -120,6 +124,7 @@ function PaletteItem({
   value,
   keywords,
   icon: Icon,
+  tone = 'slate',
   onSelect,
   trailing,
   children,
@@ -127,6 +132,7 @@ function PaletteItem({
   value: string;
   keywords?: string[];
   icon: LucideIcon;
+  tone?: Tone;
   onSelect: () => void;
   trailing?: ReactNode;
   children: ReactNode;
@@ -136,9 +142,11 @@ function PaletteItem({
       value={value}
       keywords={keywords}
       onSelect={onSelect}
-      className="group flex h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-[14px] text-muted transition-colors duration-100 data-[selected=true]:bg-accent-soft data-[selected=true]:text-fg"
+      className="group flex h-12 cursor-pointer items-center gap-3 rounded-[14px] px-2.5 text-[14px] text-muted transition-colors duration-100 data-[selected=true]:bg-surface-solid data-[selected=true]:text-fg data-[selected=true]:shadow-[inset_0_0_0_1px_var(--line-strong)]"
     >
-      <Icon className="size-[18px] shrink-0 text-subtle transition-colors group-data-[selected=true]:text-accent" />
+      <span className={cn('grid size-8 shrink-0 place-items-center rounded-[10px] tile-soft [&_svg]:size-4 group-data-[selected=true]:tile', toneClass[tone])}>
+        <Icon />
+      </span>
       <span className="flex-1 truncate">{children}</span>
       {trailing}
     </Command.Item>

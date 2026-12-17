@@ -5,10 +5,10 @@ type Tone = 'neutral' | 'accent' | 'success' | 'warning' | 'danger';
 
 const tones: Record<Tone, string> = {
   neutral: 'bg-sunken text-muted border-line',
-  accent: 'bg-accent-soft text-accent border-accent/20',
-  success: 'bg-success/10 text-success border-success/20',
-  warning: 'bg-warning/10 text-warning border-warning/25',
-  danger: 'bg-danger/10 text-danger border-danger/20',
+  accent: 'bg-accent-soft text-accent border-accent/25',
+  success: 'bg-success/12 text-success border-success/25',
+  warning: 'bg-warning/12 text-warning border-warning/30',
+  danger: 'bg-danger/12 text-danger border-danger/25',
 };
 
 export function Badge({ tone = 'neutral', children, className, dot }: { tone?: Tone; children: ReactNode; className?: string; dot?: boolean }) {
@@ -20,7 +20,7 @@ export function Badge({ tone = 'neutral', children, className, dot }: { tone?: T
         className,
       )}
     >
-      {dot && <span className="size-1.5 rounded-full bg-current" />}
+      {dot && <span className="size-1.5 rounded-full bg-current shadow-[0_0_8px_currentColor]" />}
       {children}
     </span>
   );

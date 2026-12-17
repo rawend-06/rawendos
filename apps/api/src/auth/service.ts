@@ -1,5 +1,5 @@
-import { and, eq, gt, isNull, lt, ne } from 'drizzle-orm';
-import type { PublicUser, SessionInfo } from '@rawendos/shared';
+import { and, count, eq, gt, isNull, lt, max, ne } from 'drizzle-orm';
+import type { ManagedUser, PublicUser, Role, SessionInfo } from '@rawendos/shared';
 import type { Db } from '../db/client';
 import { recoveryCodes, sessions, users, type UserRow } from '../db/schema';
 import { generateRecoveryCode, normalizeRecoveryCode, randomToken, sha256 } from './crypto';
@@ -15,6 +15,7 @@ export const toPublicUser = (u: UserRow): PublicUser => ({
   id: u.id,
   username: u.username,
   displayName: u.displayName,
+  role: u.role,
   twoFactorEnabled: u.totpEnabled,
 });
 
@@ -37,7 +38,7 @@ export class AuthService {
     return this.db.select().from(users).where(eq(users.id, id)).get();
   }
 
-  createUser(input: { username: string; displayName: string; passwordHash: string }): UserRow {
+  createUser(input: { username: string; displayName: string; passwordHash: string; role: Role }): UserRow {
     return this.db
       .insert(users)
       .values({ ...input, createdAt: this.now() })
@@ -45,8 +46,44 @@ export class AuthService {
       .get();
   }
 
-  updateUser(id: number, patch: Partial<Pick<UserRow, 'displayName' | 'passwordHash' | 'totpSecret' | 'totpEnabled'>>) {
+  updateUser(id: number, patch: Partial<Pick<UserRow, 'displayName' | 'passwordHash' | 'totpSecret' | 'totpEnabled' | 'role'>>) {
     this.db.update(users).set(patch).where(eq(users.id, id)).run();
+  }
+
+  deleteUser(id: number) {
+    this.db.delete(users).where(eq(users.id, id)).run();
+  }
+
+  adminIds(): number[] {
+    return this.db.select({ id: users.id }).from(users).where(eq(users.role, 'admin')).all().map((r) => r.id);
+  }
+
+  listUsers(): ManagedUser[] {
+    const now = this.now();
+    const activity = new Map(
+      this.db
+        .select({ userId: sessions.userId, lastSeenAt: max(sessions.lastSeenAt), count: count() })
+        .from(sessions)
+        .where(gt(sessions.expiresAt, now))
+        .groupBy(sessions.userId)
+        .all()
+        .map((r) => [r.userId, r]),
+    );
+    return this.db
+      .select()
+      .from(users)
+      .orderBy(users.createdAt)
+      .all()
+      .map((u) => ({
+        ...toPublicUser(u),
+        createdAt: u.createdAt,
+        lastSeenAt: activity.get(u.id)?.lastSeenAt ?? null,
+        sessions: activity.get(u.id)?.count ?? 0,
+      }));
+  }
+
+  deleteAllSessions(userId: number) {
+    this.db.delete(sessions).where(eq(sessions.userId, userId)).run();
   }
 
   // ---------------------------------------------------------------- sessies

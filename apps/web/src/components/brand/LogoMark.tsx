@@ -14,16 +14,16 @@ export function LogoMark({ size = 32, className }: { size?: number; className?: 
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
       <defs>
         <linearGradient id={tile} x1="6" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#6A8BFF" />
-          <stop offset="0.55" stopColor="#3B5BF5" />
-          <stop offset="1" stopColor="#1E2FB8" />
+          <stop offset="0" stopColor="#A48BFF" />
+          <stop offset="0.55" stopColor="#6D4DFF" />
+          <stop offset="1" stopColor="#3A1DB8" />
         </linearGradient>
         <linearGradient id={shine} x1="32" y1="2" x2="32" y2="34" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#fff" stopOpacity="0.28" />
           <stop offset="1" stopColor="#fff" stopOpacity="0" />
         </linearGradient>
         <linearGradient id={orbit} x1="12" y1="44" x2="52" y2="20" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#C3D2FF" />
+          <stop offset="0" stopColor="#ECE4FF" />
           <stop offset="1" stopColor="#7DF3FF" />
         </linearGradient>
         <mask id={cut} maskUnits="userSpaceOnUse" x="-16" y="-16" width="96" height="96">

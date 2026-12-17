@@ -8,8 +8,8 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently -k -n api,web -c cyan,magenta \"npm run dev -w @rawendos/api\" \"npm run dev -w @rawendos/web\"",
-    "build": "npm run build -w @rawendos/web && npm run build -w @rawendos/api",
+    "dev": "concurrently -k -n agent,api,web -c yellow,cyan,magenta \"npm run dev -w @rawendos/agent\" \"npm run dev -w @rawendos/api\" \"npm run dev -w @rawendos/web\"",
+    "build": "npm run build -w @rawendos/web && npm run build -w @rawendos/api && npm run build -w @rawendos/agent",
     "start": "npm run start -w @rawendos/api",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",

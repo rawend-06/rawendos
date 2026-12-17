@@ -9,8 +9,10 @@ import { LoginPage } from '@/features/auth/LoginPage';
 import { SetupPage } from '@/features/auth/SetupPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { ComingSoonPage } from '@/features/placeholder/ComingSoonPage';
+import { NotificationsPage } from '@/features/notifications/NotificationsPage';
+import { ServerPage } from '@/features/server/ServerPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
-import { navItems } from './nav';
+import { navItems, type NavItem } from './nav';
 
 interface RouterContext {
   queryClient: QueryClient;
@@ -63,16 +65,29 @@ const appRoute = createRoute({
   component: AppShell,
 });
 
+/** Beheeronderdelen: een gebruiker wordt teruggestuurd naar het overzicht (de API weigert het ook). */
+const guard = (item: NavItem | undefined) => async ({ context }: { context: RouterContext }) => {
+  if (!item?.admin) return;
+  const status = await context.queryClient.ensureQueryData(authStatusQuery);
+  if (status.user?.role !== 'admin') throw redirect({ to: '/' });
+};
+const navItem = (id: string) => navItems.find((n) => n.id === id);
+
 const dashboardRoute = createRoute({ getParentRoute: () => appRoute, path: '/', component: DashboardPage });
 const settingsRoute = createRoute({ getParentRoute: () => appRoute, path: '/instellingen', component: SettingsPage });
+const serverRoute = createRoute({ getParentRoute: () => appRoute, path: '/server', beforeLoad: guard(navItem('server')), component: ServerPage });
+const notificationsRoute = createRoute({ getParentRoute: () => appRoute, path: '/meldingen', component: NotificationsPage });
+
+const built = new Set(['overview', 'settings', 'server', 'notifications']);
 
 // Onderdelen uit latere fases krijgen voorlopig een "komt eraan"-pagina.
 const comingSoonRoutes = navItems
-  .filter((item) => item.id !== 'overview' && item.id !== 'settings')
+  .filter((item) => !built.has(item.id))
   .map((item) =>
     createRoute({
       getParentRoute: () => appRoute,
       path: item.path,
+      beforeLoad: guard(item),
       component: () => <ComingSoonPage item={item} />,
     }),
   );
@@ -80,7 +95,7 @@ const comingSoonRoutes = navItems
 const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
-  appRoute.addChildren([dashboardRoute, settingsRoute, ...comingSoonRoutes]),
+  appRoute.addChildren([dashboardRoute, settingsRoute, serverRoute, notificationsRoute, ...comingSoonRoutes]),
 ]);
 
 export function createAppRouter(queryClient: QueryClient) {

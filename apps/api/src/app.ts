@@ -12,6 +12,13 @@ import { AuthService } from './auth/service';
 import { loadConfig, type Config } from './config';
 import { openDatabase } from './db/client';
 import { HttpError } from './lib/http';
+import { layoutRoutes } from './layout/routes';
+import { AgentClient } from './metrics/agent-client';
+import { MetricsHub } from './metrics/hub';
+import { metricsRoutes } from './metrics/routes';
+import { notificationRoutes } from './notifications/routes';
+import { NotificationService } from './notifications/service';
+import { userRoutes } from './users/routes';
 
 export async function buildApp(overrides: Partial<Config> = {}) {
   const config = loadConfig(overrides);
@@ -74,6 +81,19 @@ export async function buildApp(overrides: Partial<Config> = {}) {
   registerAuthGuard(app, authService);
   authRoutes(app, { config, service: authService });
 
+  userRoutes(app, authService);
+
+  const notifications = new NotificationService(sqlite, () => authService.adminIds());
+  const agent = config.agentUrl ? new AgentClient(config.agentUrl, config.agentToken) : null;
+  const hub = agent ? new MetricsHub(agent, sqlite, notifications) : null;
+  if (hub) {
+    app.addHook('onReady', async () => hub.start());
+    app.addHook('preClose', async () => hub.stop());
+  }
+  metricsRoutes(app, { hub, agent, notifications });
+  notificationRoutes(app, notifications);
+  layoutRoutes(app, sqlite);
+
   app.get('/api/health', { config: { public: true } }, async () => ({ ok: true }));
 
   // In productie serveert de API ook de gebouwde frontend (één poort achter Caddy).
@@ -100,5 +120,5 @@ export async function buildApp(overrides: Partial<Config> = {}) {
     return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
   });
 
-  return { app, config, db };
+  return { app, config, db, sqlite, notifications, hub };
 }

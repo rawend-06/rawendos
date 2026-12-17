@@ -1,3 +1,4 @@
+import { Deck } from '@/components/layout/Deck';
 import { KeyRound, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { passwordSchema } from '@rawendos/shared';
@@ -12,10 +13,10 @@ import { errorMessage } from '@/lib/api';
 
 export function AccountSection() {
   return (
-    <div className="grid gap-3 xl:grid-cols-2">
+    <Deck className="grid-cols-2 grid-rows-1" labels={['Profiel', 'Wachtwoord']}>
       <ProfileCard />
       <PasswordCard />
-    </div>
+    </Deck>
   );
 }
 
@@ -34,7 +35,7 @@ function ProfileCard() {
 
   return (
     <Card>
-      <CardHeader icon={<UserRound />} title="Profiel" description="Zo spreekt RawendOS je aan." />
+      <CardHeader icon={<UserRound />} tone="violet" title="Profiel" description="Zo spreekt RawendOS je aan." />
       <CardBody>
         <form onSubmit={submit} className="space-y-4">
           <Field label="Naam" value={name} onChange={(e) => setName(e.target.value)} maxLength={48} required />

@@ -1,3 +1,4 @@
+import { Deck } from '@/components/layout/Deck';
 import { motion } from 'motion/react';
 import { Check, Download, Monitor, Moon, Share, SquarePlus, Sun } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -16,7 +17,7 @@ const options: { id: ThemePreference; label: string; icon: typeof Sun }[] = [
 export function AppearanceSection() {
   const { preference, setPreference } = useTheme();
   return (
-    <div className="grid gap-3 xl:grid-cols-2">
+    <Deck className="grid-cols-2 grid-rows-1" labels={['Thema', 'App']}>
       <Card>
         <CardHeader title="Thema" description="Zoals het toestel volgt automatisch licht of donker van je gsm of laptop." />
         <CardBody className="grid grid-cols-3 gap-2.5">
@@ -52,7 +53,7 @@ export function AppearanceSection() {
         </CardBody>
       </Card>
       <InstallCard />
-    </div>
+    </Deck>
   );
 }
 
@@ -106,6 +107,7 @@ function InstallCard() {
     <Card>
       <CardHeader
         icon={<Download />}
+        tone="cyan"
         title="Als app installeren"
         description="Zet RawendOS op het beginscherm van je gsm of laptop. Het opent dan als een echte app, zonder adresbalk."
         action={installed ? <Badge tone="success" dot>Geïnstalleerd</Badge> : undefined}

@@ -10,68 +10,91 @@
  * dezelfde Tailwind-klassen gebruiken (bg-surface, text-fg, border-line, ...).
  */
 :root {
-  --bg: #eef2fb;
-  --bg-glow-1: rgb(79 124 255 / 0.22);
-  --bg-glow-2: rgb(34 211 238 / 0.16);
-  --bg-glow-3: rgb(139 92 246 / 0.1);
-  --grid: rgb(15 23 42 / 0.035);
+  /*
+   * Thema "Glas": doorschijnende panelen boven kleurige lichtvlekken.
+   * Licht = ijsblauw glas op een heldere achtergrond, donker = rookglas op diep marineblauw.
+   */
+  --frame: #d4e0ff;
+  --orb-1: rgb(52 100 255 / 0.85);
+  --orb-2: rgb(20 195 240 / 0.7);
+  --orb-3: rgb(110 90 255 / 0.6);
+  --orb-4: rgb(90 170 255 / 0.7);
 
-  --surface: rgb(255 255 255 / 0.62);
-  --surface-2: rgb(255 255 255 / 0.82);
+  --bg: #e9efff;
+  --panel: rgb(255 255 255 / 0.18);
+  --panel-line: rgb(255 255 255 / 0.65);
+
+  --surface: rgb(255 255 255 / 0.46);
+  --surface-2: rgb(255 255 255 / 0.72);
   --surface-solid: #ffffff;
-  --surface-sunken: rgb(15 23 42 / 0.04);
-  --line: rgb(15 23 42 / 0.07);
-  --line-strong: rgb(15 23 42 / 0.13);
-  --highlight: rgb(255 255 255 / 0.9);
+  --surface-sunken: rgb(255 255 255 / 0.42);
+  --glass-sheen: rgb(255 255 255 / 0.55);
+  --glass-border: rgb(255 255 255 / 0.75);
+  --line: rgb(30 60 150 / 0.1);
+  --line-strong: rgb(30 60 150 / 0.18);
+  --highlight: rgb(255 255 255 / 0.95);
 
-  --fg: #0d1528;
-  --fg-muted: #55627d;
-  --fg-subtle: #8b95ab;
+  --fg: #0a163c;
+  --fg-muted: #3f4f7e;
+  --fg-subtle: #6e7ca6;
 
-  --accent: #3b62f6;
-  --accent-2: #06b6d4;
-  --accent-soft: rgb(59 98 246 / 0.1);
+  --accent: #2b5cf0;
+  --accent-2: #4f8bff;
+  --accent-3: #7aa3ff;
+  --accent-soft: rgb(43 92 240 / 0.12);
   --accent-fg: #ffffff;
 
   --success: #059669;
-  --warning: #d97706;
-  --danger: #dc2626;
+  --warning: #c26a04;
+  --danger: #e11d48;
+  /* Grafiekreeksen (gevalideerd palet, licht): 1 = blauw, 2 = oranje */
+  --series-1: #257de0;
+  --series-2: #f47230;
 
-  --shadow-color: 222 47% 20%;
-  --shadow-panel: 0 1px 2px hsl(var(--shadow-color) / 0.06), 0 12px 32px -12px hsl(var(--shadow-color) / 0.16);
-  --shadow-pop: 0 2px 6px hsl(var(--shadow-color) / 0.08), 0 24px 60px -16px hsl(var(--shadow-color) / 0.3);
+  --shadow-color: 226 70% 30%;
+  --shadow-panel: 0 1px 2px hsl(var(--shadow-color) / 0.06), 0 16px 40px -18px hsl(var(--shadow-color) / 0.35);
+  --shadow-pop: 0 2px 8px hsl(var(--shadow-color) / 0.12), 0 30px 70px -20px hsl(var(--shadow-color) / 0.45);
 }
 
 [data-theme='dark'] {
-  --bg: #060a14;
-  --bg-glow-1: rgb(59 98 246 / 0.32);
-  --bg-glow-2: rgb(34 211 238 / 0.13);
-  --bg-glow-3: rgb(139 92 246 / 0.14);
-  --grid: rgb(255 255 255 / 0.025);
+  --frame: #040a24;
+  --orb-1: rgb(40 90 255 / 0.55);
+  --orb-2: rgb(14 165 233 / 0.36);
+  --orb-3: rgb(100 70 255 / 0.38);
+  --orb-4: rgb(30 64 200 / 0.45);
 
-  --surface: rgb(255 255 255 / 0.04);
-  --surface-2: rgb(255 255 255 / 0.07);
-  --surface-solid: #0c1222;
-  --surface-sunken: rgb(0 0 0 / 0.22);
-  --line: rgb(255 255 255 / 0.075);
-  --line-strong: rgb(255 255 255 / 0.13);
-  --highlight: rgb(255 255 255 / 0.07);
+  --bg: #08133a;
+  --panel: rgb(255 255 255 / 0.045);
+  --panel-line: rgb(255 255 255 / 0.12);
 
-  --fg: #e8ecf7;
-  --fg-muted: #98a3bf;
-  --fg-subtle: #5f6b87;
+  --surface: rgb(255 255 255 / 0.07);
+  --surface-2: rgb(255 255 255 / 0.12);
+  --surface-solid: #0f1c4a;
+  --surface-sunken: rgb(0 0 20 / 0.22);
+  --glass-sheen: rgb(255 255 255 / 0.09);
+  --glass-border: rgb(255 255 255 / 0.14);
+  --line: rgb(180 200 255 / 0.12);
+  --line-strong: rgb(190 210 255 / 0.2);
+  --highlight: rgb(255 255 255 / 0.14);
 
-  --accent: #5b7fff;
-  --accent-2: #22d3ee;
-  --accent-soft: rgb(91 127 255 / 0.14);
+  --fg: #f1f5ff;
+  --fg-muted: #b3c1e6;
+  --fg-subtle: #7d8dbb;
+
+  --accent: #4d7cff;
+  --accent-2: #74a0ff;
+  --accent-3: #95b8ff;
+  --accent-soft: rgb(77 124 255 / 0.2);
 
   --success: #34d399;
   --warning: #fbbf24;
-  --danger: #f87171;
+  --danger: #fb7185;
+  --series-1: #338ced;
+  --series-2: #e76624;
 
-  --shadow-color: 228 60% 2%;
-  --shadow-panel: 0 1px 2px hsl(var(--shadow-color) / 0.3), 0 16px 40px -16px hsl(var(--shadow-color) / 0.7);
-  --shadow-pop: 0 2px 8px hsl(var(--shadow-color) / 0.4), 0 30px 80px -20px hsl(var(--shadow-color) / 0.85);
+  --shadow-color: 230 80% 3%;
+  --shadow-panel: 0 1px 2px hsl(var(--shadow-color) / 0.3), 0 18px 44px -20px hsl(var(--shadow-color) / 0.8);
+  --shadow-pop: 0 2px 10px hsl(var(--shadow-color) / 0.5), 0 36px 90px -24px hsl(var(--shadow-color) / 0.95);
 }
 
 @theme inline {
@@ -90,11 +113,14 @@
   --color-subtle: var(--fg-subtle);
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
+  --color-accent-3: var(--accent-3);
   --color-accent-soft: var(--accent-soft);
   --color-accent-fg: var(--accent-fg);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
 
   --shadow-panel: var(--shadow-panel);
   --shadow-pop: var(--shadow-pop);
@@ -102,32 +128,127 @@
   --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Glazen paneel: de basis van elke kaart en elk venster. */
+/* Glas: doorschijnend, wazig wat erachter ligt, witte rand en een schuine glans. */
 @utility glass {
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background:
+    linear-gradient(135deg, var(--glass-sheen) 0%, transparent 45%),
+    var(--surface);
+  border: 1px solid var(--glass-border);
   box-shadow:
     inset 0 1px 0 var(--highlight),
+    inset 0 -1px 0 rgb(255 255 255 / 0.06),
     var(--shadow-panel);
-  backdrop-filter: blur(22px) saturate(150%);
-  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
 }
 
+/* Zwevend venster of menu: dichter glas. */
 @utility glass-strong {
-  background: var(--surface-2);
-  border: 1px solid var(--line-strong);
+  background:
+    linear-gradient(135deg, var(--glass-sheen) 0%, transparent 50%),
+    var(--surface-2);
+  border: 1px solid var(--glass-border);
   box-shadow:
     inset 0 1px 0 var(--highlight),
     var(--shadow-pop);
-  backdrop-filter: blur(28px) saturate(160%);
-  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(32px) saturate(180%);
+  -webkit-backdrop-filter: blur(32px) saturate(180%);
+}
+
+/* Glazen vakje binnen een kaart (zonder eigen waas). */
+@utility glass-tile {
+  background:
+    linear-gradient(135deg, var(--glass-sheen) 0%, transparent 60%),
+    color-mix(in oklab, var(--surface) 70%, transparent);
+  border: 1px solid var(--glass-border);
+  box-shadow: inset 0 1px 0 var(--highlight);
+}
+
+/* Het grote inhoudspaneel: dunne glaslaag zonder eigen waas, zodat de kaarten erin echt glas zijn. */
+@utility panel {
+  background:
+    linear-gradient(160deg, rgb(255 255 255 / 0.14) 0%, transparent 40%),
+    var(--panel);
+  border: 1px solid var(--panel-line);
+  box-shadow:
+    inset 0 1px 0 var(--highlight),
+    0 30px 80px -30px rgb(0 10 60 / 0.45);
 }
 
 @utility text-gradient {
-  background: linear-gradient(100deg, var(--accent) 10%, var(--accent-2) 90%);
+  background: linear-gradient(100deg, var(--accent) 0%, var(--accent-2) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* Hoofdverloop voor knoppen en actieve menu-items. */
+@utility bg-brand {
+  background: linear-gradient(135deg, var(--accent-2) 0%, var(--accent) 100%);
+}
+
+/*
+ * "Toon" per kaart of meter. Bijna alles is blauw; groen, amber, oranje en rood
+ * alleen waar een toestand of warmte bedoeld is.
+ */
+@utility tone-violet {
+  --tone: var(--accent);
+  --tone-2: var(--accent-2);
+}
+@utility tone-indigo {
+  --tone: var(--accent);
+  --tone-2: var(--accent-2);
+}
+@utility tone-blue {
+  --tone: var(--accent);
+  --tone-2: var(--accent-2);
+}
+@utility tone-cyan {
+  --tone: var(--accent);
+  --tone-2: var(--accent-2);
+}
+@utility tone-teal {
+  --tone: var(--accent);
+  --tone-2: var(--accent-2);
+}
+@utility tone-pink {
+  --tone: var(--accent);
+  --tone-2: var(--accent-2);
+}
+@utility tone-slate {
+  --tone: var(--accent);
+  --tone-2: var(--accent-2);
+}
+@utility tone-green {
+  --tone: #10b981;
+  --tone-2: #34d399;
+}
+@utility tone-amber {
+  --tone: #f59e0b;
+  --tone-2: #fbbf24;
+}
+@utility tone-orange {
+  --tone: #f97316;
+  --tone-2: #fb923c;
+}
+@utility tone-rose {
+  --tone: #f43f5e;
+  --tone-2: #fb7185;
+}
+
+/* Volle blauwe tegel met wit icoon. */
+@utility tile {
+  background: linear-gradient(135deg, var(--tone-2, var(--accent-2)), var(--tone, var(--accent)));
+  color: #fff;
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    0 6px 14px -8px var(--tone, var(--accent));
+}
+
+/* Zachte tegel: lichtblauw vlak met blauw icoon (zoals in de video). */
+@utility tile-soft {
+  background: color-mix(in oklab, var(--tone, var(--accent)) 13%, transparent);
+  color: var(--tone, var(--accent));
 }
 
 @utility tabular {
@@ -146,7 +267,7 @@
 
   body {
     min-height: 100dvh;
-    background-color: var(--bg);
+    background-color: var(--frame);
     color: var(--fg);
     font-family: var(--font-sans);
     font-feature-settings: 'cv11', 'ss01', 'ss03';
@@ -155,21 +276,22 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* Achtergrond: zachte lichtvlekken met een fijn raster, vast achter alles. */
+  /* Achtergrond: grote, wazige lichtvlekken die heel traag bewegen; die zie je door het glas. */
   body::before {
     content: '';
     position: fixed;
-    inset: 0;
+    inset: -15%;
     z-index: -1;
     pointer-events: none;
     background:
-      radial-gradient(60rem 40rem at 12% -10%, var(--bg-glow-1), transparent 60%),
-      radial-gradient(48rem 36rem at 100% 0%, var(--bg-glow-2), transparent 60%),
-      radial-gradient(50rem 40rem at 60% 115%, var(--bg-glow-3), transparent 60%),
-      linear-gradient(var(--grid) 1px, transparent 1px) 0 0 / 44px 44px,
-      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0 / 44px 44px,
-      var(--bg);
-    mask-image: radial-gradient(140% 100% at 50% 0%, #000 55%, transparent 100%);
+      radial-gradient(28% 32% at 12% 14%, var(--orb-1), transparent 70%),
+      radial-gradient(26% 30% at 88% 10%, var(--orb-2), transparent 70%),
+      radial-gradient(30% 34% at 70% 82%, var(--orb-3), transparent 70%),
+      radial-gradient(26% 30% at 22% 86%, var(--orb-4), transparent 70%),
+      radial-gradient(22% 24% at 50% 48%, var(--orb-2), transparent 72%),
+      var(--frame);
+    animation: orbs-drift 36s ease-in-out infinite alternate;
+    will-change: transform;
   }
 
   ::selection {
@@ -204,6 +326,36 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@keyframes orbs-drift {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, -3%, 0) rotate(8deg) scale(1.06);
+  }
+  100% {
+    transform: translate3d(-3%, 4%, 0) rotate(-6deg) scale(1.03);
+  }
+}
+
+@keyframes aurora-drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(3%, 2%, 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(-2%, 3%, 0) scale(1.02);
+  }
+}
+
+@keyframes glow-pulse {
+  50% {
+    opacity: 0.55;
   }
 }
 

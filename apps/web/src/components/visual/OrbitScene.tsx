@@ -30,7 +30,7 @@ export function OrbitScene({ nodes = [], center, className }: { nodes?: OrbitNod
   return (
     <div className={cn('relative aspect-square w-full', className)}>
       {/* zachte gloed achter de kern */}
-      <div className="absolute inset-[22%] rounded-full bg-[radial-gradient(circle,var(--bg-glow-1),transparent_70%)] blur-2xl" />
+      <div className="absolute inset-[22%] rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--accent)_30%,transparent),transparent_70%)] blur-2xl" />
 
       {RINGS.map((r, i) => (
         <div
@@ -39,7 +39,8 @@ export function OrbitScene({ nodes = [], center, className }: { nodes?: OrbitNod
           style={{
             inset: `${(1 - r) * 50}%`,
             borderStyle: i === 1 ? 'dashed' : 'solid',
-            opacity: 1 - i * 0.2,
+            borderColor: i === 0 ? 'color-mix(in oklab, var(--accent) 35%, transparent)' : undefined,
+            opacity: 1 - i * 0.22,
           }}
         />
       ))}
@@ -82,9 +83,14 @@ export function OrbitScene({ nodes = [], center, className }: { nodes?: OrbitNod
       ))}
 
       {/* kern */}
-      <div className="absolute inset-[34%] grid place-items-center">
-        <div className="absolute inset-0 rounded-full border border-accent/40 motion-safe:animate-[pulse-ring_3.2s_ease-out_infinite]" />
-        <div className="glass-strong relative grid size-full place-items-center rounded-full">{center}</div>
+      <div className="absolute inset-[33%] grid place-items-center">
+        <div className="absolute -inset-[30%] rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--accent)_45%,transparent),transparent_65%)] blur-xl motion-safe:animate-[glow-pulse_5s_ease-in-out_infinite]" />
+        <div className="absolute inset-0 rounded-full border border-accent/50 motion-safe:animate-[pulse-ring_3.2s_ease-out_infinite]" />
+        {/* verlooprand rond de kern */}
+        <div className="absolute -inset-[3px] rounded-full bg-[conic-gradient(from_140deg,var(--accent),var(--accent-3),var(--accent-2),var(--accent))] opacity-80 motion-safe:animate-[orbit-spin_14s_linear_infinite]" />
+        <div className="relative grid size-full place-items-center rounded-full bg-[radial-gradient(circle_at_35%_25%,var(--surface-2),var(--surface-solid)_70%)] shadow-[inset_0_1px_0_var(--highlight),0_20px_50px_-20px_var(--accent)]">
+          {center}
+        </div>
       </div>
     </div>
   );

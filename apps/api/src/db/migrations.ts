@@ -38,6 +38,39 @@ const migrations: string[] = [
     value TEXT NOT NULL
   );
   `,
+  // 2: fase 1 - rollen, metingen, meldingen, indeling van widgets
+  `
+  ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user';
+  -- Het eerste (bestaande) account wordt beheerder.
+  UPDATE users SET role = 'admin' WHERE id = (SELECT MIN(id) FROM users);
+  CREATE TABLE metrics_minute (
+    t INTEGER PRIMARY KEY,
+    cpu REAL NOT NULL,
+    mem REAL NOT NULL,
+    temp REAL,
+    rx REAL NOT NULL,
+    tx REAL NOT NULL,
+    read REAL NOT NULL,
+    write REAL NOT NULL
+  );
+  CREATE TABLE notifications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    level TEXT NOT NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    read_at INTEGER
+  );
+  CREATE INDEX notifications_user ON notifications(user_id, created_at);
+  CREATE TABLE user_layouts (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    key TEXT NOT NULL,
+    value TEXT NOT NULL,
+    PRIMARY KEY (user_id, key)
+  );
+  `,
 ];
 
 export function migrate(sqlite: Database.Database): void {

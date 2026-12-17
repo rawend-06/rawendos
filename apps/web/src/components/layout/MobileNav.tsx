@@ -2,31 +2,33 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { motion } from 'motion/react';
 import { Ellipsis } from 'lucide-react';
 import { useState } from 'react';
-import { findNavItem, mobilePrimary, navGroups, navItems } from '@/app/nav';
+import { findNavItem, useNav } from '@/app/nav';
 import { Dialog } from '@/components/ui/Dialog';
 import { cn } from '@/lib/cn';
+import { toneClass } from '@/components/ui/Tile';
 
 /** Onderbalk op gsm, met "Meer" voor alle andere onderdelen. */
 export function MobileNav() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const active = findNavItem(pathname);
   const [moreOpen, setMoreOpen] = useState(false);
+  const { groups: navGroups, items: navItems, mobilePrimary } = useNav();
   const primary = mobilePrimary.map((id) => navItems.find((n) => n.id === id)!);
   const inMore = active && !mobilePrimary.includes(active.id);
 
   return (
     <>
       <nav
-        className="glass-strong fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 grid h-16 grid-cols-5 rounded-[22px] px-1.5 lg:hidden"
+        className="glass-strong grid h-[60px] shrink-0 grid-cols-5 rounded-[22px] px-1 text-fg lg:hidden"
         aria-label="Hoofdmenu"
       >
         {primary.map((item) => (
-          <Tab key={item.id} to={item.path} label={item.label} Icon={item.icon} active={active?.id === item.id} />
+          <Tab key={item.id} to={item.path} label={item.label} Icon={item.icon} active={active?.id === item.id} tone={toneClass[item.tone]} />
         ))}
         <button
           type="button"
           onClick={() => setMoreOpen(true)}
-          className={cn('relative flex flex-col items-center justify-center gap-1 text-[10.5px] font-medium', inMore ? 'text-fg' : 'text-subtle')}
+          className={cn('relative flex flex-col items-center justify-center gap-1 text-[10.5px] font-medium', inMore ? 'text-white' : 'text-muted')}
         >
           {inMore && <ActiveBlob />}
           <Ellipsis className="relative size-[21px]" />
@@ -49,11 +51,14 @@ export function MobileNav() {
                       to={item.path}
                       onClick={() => setMoreOpen(false)}
                       className={cn(
-                        'flex aspect-square flex-col items-center justify-center gap-1.5 rounded-2xl border text-[11.5px] font-medium transition-[transform,background-color] active:scale-95',
-                        isActive ? 'border-accent/30 bg-accent-soft text-accent' : 'border-line bg-sunken text-muted',
+                        'flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border text-[11.5px] font-medium transition-[transform,background-color] active:scale-95',
+                        toneClass[item.tone],
+                        isActive ? 'border-line-strong bg-surface-solid text-fg' : 'border-line bg-sunken text-muted',
                       )}
                     >
-                      <Icon className="size-[22px]" />
+                      <span className={cn('grid size-9 place-items-center rounded-xl [&_svg]:size-[18px]', isActive ? 'tile' : 'tile-soft')}>
+                        <Icon />
+                      </span>
                       <span className="max-w-full truncate px-1">{item.label}</span>
                     </Link>
                   );
@@ -67,18 +72,19 @@ export function MobileNav() {
   );
 }
 
-function Tab({ to, label, Icon, active }: { to: string; label: string; Icon: React.ComponentType<{ className?: string }>; active: boolean }) {
+function Tab({ to, label, Icon, active, tone }: { to: string; label: string; Icon: React.ComponentType<{ className?: string }>; active: boolean; tone: string }) {
   return (
     <Link
       to={to}
       className={cn(
         'relative flex flex-col items-center justify-center gap-1 text-[10.5px] font-medium transition-colors',
-        active ? 'text-fg' : 'text-subtle',
+        tone,
+        active ? 'text-white' : 'text-muted',
       )}
       aria-current={active ? 'page' : undefined}
     >
       {active && <ActiveBlob />}
-      <Icon className={cn('relative size-[21px] transition-transform duration-200', active && 'scale-105 text-accent')} />
+      <Icon className={cn('relative size-[20px] transition-transform duration-200', active && 'text-white')} />
       <span className="relative">{label}</span>
     </Link>
   );
@@ -88,7 +94,7 @@ function ActiveBlob() {
   return (
     <motion.span
       layoutId="mobile-active"
-      className="absolute inset-x-1.5 inset-y-2 rounded-2xl bg-accent-soft"
+      className="bg-brand absolute inset-x-1 inset-y-1.5 rounded-[16px] shadow-[0_8px_20px_-10px_var(--accent)]"
       transition={{ type: 'spring', stiffness: 500, damping: 38 }}
     />
   );

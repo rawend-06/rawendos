@@ -1,9 +1,10 @@
-import { navItems } from '@/app/nav';
+import { useNav } from '@/app/nav';
 import { Kbd } from '@/components/ui/Badge';
 import { Dialog } from '@/components/ui/Dialog';
 import { isMac } from '@/lib/format';
 
 export function ShortcutsDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { items: navItems } = useNav();
   const mod = isMac() ? '⌘' : 'Ctrl';
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Sneltoetsen" description="Druk eerst op g en dan op een letter om naar een pagina te gaan.">

@@ -1,4 +1,4 @@
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Config } from '../config';
 import type { UserRow } from '../db/schema';
 import { forbidden, unauthorized } from '../lib/http';
@@ -13,8 +13,24 @@ declare module 'fastify' {
   interface FastifyContextConfig {
     /** Route is bereikbaar zonder in te loggen. */
     public?: boolean;
+    /** Alleen voor de beheerder (server, websites, gebruikers, ...). */
+    admin?: boolean;
   }
 }
+
+export const isAdmin = (req: FastifyRequest) => req.auth?.user.role === 'admin';
+
+/**
+ * Alles onder deze paden is alleen voor de beheerder. Nieuwe beheeronderdelen
+ * (websites, containers, terminal, ...) komen hier bij, zodat een vergeten
+ * controle in een route nooit een gat wordt.
+ */
+export const ADMIN_PREFIXES = ['/api/metrics', '/api/system', '/api/users'];
+
+const isAdminPath = (url: string) => {
+  const path = url.split('?')[0]!;
+  return ADMIN_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
+};
 
 export function setSessionCookie(reply: FastifyReply, config: Config, token: string, persistent: boolean) {
   reply.setCookie(SESSION_COOKIE, token, {
@@ -61,5 +77,10 @@ export function registerAuthGuard(app: FastifyInstance, service: AuthService) {
     if (token) req.auth = service.resolveSession(token, req.ip);
 
     if (!req.auth && !req.routeOptions.config.public) throw unauthorized();
+    // Op het geregistreerde routepatroon controleren, niet op de ruwe URL (geen omweg via %-codes of hoofdletters).
+    const route = req.routeOptions.url ?? req.url;
+    if ((req.routeOptions.config.admin || isAdminPath(route) || isAdminPath(req.url.toLowerCase())) && !isAdmin(req)) {
+      throw forbidden('Alleen de beheerder kan dit zien of doen.');
+    }
   });
 }

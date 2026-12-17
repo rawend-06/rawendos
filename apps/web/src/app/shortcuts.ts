@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useNavigate } from '@tanstack/react-router';
-import { navItems } from './nav';
+import { useNav } from './nav';
 
 function isTyping(target: EventTarget | null) {
   const el = target as HTMLElement | null;
@@ -16,6 +16,9 @@ function isTyping(target: EventTarget | null) {
  */
 export function useGlobalShortcuts(handlers: { openPalette: () => void; openHelp: () => void }) {
   const navigate = useNavigate();
+  const { items } = useNav();
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
   const pendingG = useRef<number | null>(null);
   const ref = useRef(handlers);
   ref.current = handlers;
@@ -37,7 +40,7 @@ export function useGlobalShortcuts(handlers: { openPalette: () => void; openHelp
       if (document.querySelector('[role="dialog"]')) return;
 
       if (pendingG.current) {
-        const item = navItems.find((n) => n.key === e.key.toLowerCase());
+        const item = itemsRef.current.find((n) => n.key === e.key.toLowerCase());
         clearG();
         if (item) {
           e.preventDefault();

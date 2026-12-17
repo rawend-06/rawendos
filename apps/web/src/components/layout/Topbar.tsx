@@ -1,24 +1,27 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { Link } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
-import { Bell, Keyboard, LogOut, Moon, Search, Settings, Sun } from 'lucide-react';
+import { Bell, ChevronDown, Keyboard, LogOut, Moon, Search, Settings, Sun } from 'lucide-react';
 import { useTheme } from '@/app/theme';
 import { LogoMark } from '@/components/brand/LogoMark';
 import { Kbd } from '@/components/ui/Badge';
 import { useLogout, useUser } from '@/features/auth/queries';
+import { useNotifications } from '@/features/notifications/queries';
 import { isMac } from '@/lib/format';
+import { roleLabels } from '@rawendos/shared';
 import { Avatar } from './Sidebar';
 
 const iconButton =
-  'grid size-10 place-items-center rounded-xl text-muted transition-[color,background-color,transform] duration-150 hover:bg-sunken hover:text-fg active:scale-95';
+  'glass grid size-10 place-items-center rounded-full text-muted transition-[color,background-color,transform] duration-150 hover:bg-surface-2 hover:text-fg active:scale-95';
 
 export function Topbar({ onSearch, onShortcuts }: { onSearch: () => void; onShortcuts: () => void }) {
   const { resolved, toggle } = useTheme();
   const user = useUser();
   const logout = useLogout();
+  const unread = useNotifications().data?.unread ?? 0;
 
   return (
-    <header className="glass sticky top-3 z-30 flex h-14 items-center gap-2 rounded-[20px] pr-2 pl-2 sm:gap-3 sm:pl-3">
+    <header className="relative z-30 flex h-12 shrink-0 items-center gap-2 text-fg sm:h-14 sm:gap-3">
       <Link to="/" className="rounded-xl p-1 lg:hidden" aria-label="Naar het overzicht">
         <LogoMark size={30} />
       </Link>
@@ -26,7 +29,7 @@ export function Topbar({ onSearch, onShortcuts }: { onSearch: () => void; onShor
       <button
         type="button"
         onClick={onSearch}
-        className="group flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-sunken px-3 text-left text-[13.5px] text-subtle transition-[border-color,background-color] duration-200 hover:border-line-strong hover:bg-surface-2 sm:max-w-md"
+        className="glass group flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full px-4 text-left text-[13.5px] text-subtle transition-[border-color,background-color] duration-200 hover:border-line-strong hover:bg-surface-2 sm:max-w-lg"
       >
         <Search className="size-4 shrink-0 transition-colors group-hover:text-fg" />
         <span className="flex-1 truncate">Zoeken of naar een pagina gaan…</span>
@@ -52,13 +55,35 @@ export function Topbar({ onSearch, onShortcuts }: { onSearch: () => void; onShor
           </AnimatePresence>
         </button>
 
-        <Link to="/meldingen" className={iconButton} aria-label="Meldingen">
+        <Link to="/meldingen" className={`${iconButton} relative`} aria-label={unread ? `Meldingen, ${unread} ongelezen` : 'Meldingen'}>
           <Bell className="size-[18px]" />
+          <AnimatePresence>
+            {unread > 0 && (
+              <motion.span
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                exit={{ scale: 0 }}
+                className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-semibold text-white tabular ring-2 ring-white/70"
+                aria-hidden
+              >
+                {unread > 99 ? '99+' : unread}
+              </motion.span>
+            )}
+          </AnimatePresence>
         </Link>
 
         <Menu.Root>
-          <Menu.Trigger className="ml-1 rounded-full transition-transform active:scale-95" aria-label="Accountmenu">
-            <Avatar name={user.displayName} size={34} />
+          {/* Account rechtsboven: foto, naam en rol, zoals in het voorbeeld. */}
+          <Menu.Trigger
+            className="glass group ml-1 flex h-10 items-center gap-2.5 rounded-full p-1 transition-transform active:scale-[0.97] sm:pr-3"
+            aria-label="Accountmenu"
+          >
+            <Avatar name={user.displayName} size={32} />
+            <span className="hidden min-w-0 text-left leading-tight sm:block">
+              <span className="block max-w-[9rem] truncate text-[13px] font-semibold text-fg">{user.displayName}</span>
+              <span className="block text-[11px] text-subtle">{roleLabels[user.role]}</span>
+            </span>
+            <ChevronDown className="hidden size-3.5 text-subtle transition-transform group-data-[state=open]:rotate-180 sm:block" />
           </Menu.Trigger>
           <Menu.Portal>
             <Menu.Content
@@ -68,7 +93,9 @@ export function Topbar({ onSearch, onShortcuts }: { onSearch: () => void; onShor
             >
               <div className="px-3 pt-2 pb-2.5">
                 <p className="truncate text-sm font-semibold">{user.displayName}</p>
-                <p className="truncate text-xs text-subtle">@{user.username}</p>
+                <p className="truncate text-xs text-subtle">
+                  @{user.username} · {roleLabels[user.role]}
+                </p>
               </div>
               <Menu.Separator className="mx-1 my-1 h-px bg-line" />
               <MenuItem asLink="/instellingen" icon={<Settings />}>

@@ -3,9 +3,9 @@ import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
 export const inputClass =
-  'h-11 w-full rounded-xl border border-line bg-sunken px-3.5 text-[15px] text-fg placeholder:text-subtle ' +
+  'h-11 w-full rounded-[14px] border border-line bg-sunken px-3.5 text-[15px] text-fg placeholder:text-subtle ' +
   'transition-[border-color,box-shadow,background-color] duration-200 outline-none ' +
-  'focus:border-accent/60 focus:bg-surface-2 focus:shadow-[0_0_0_4px_var(--accent-soft)] ' +
+  'hover:border-line-strong focus:border-accent/60 focus:bg-surface-2 focus:shadow-[0_0_0_4px_var(--accent-soft)] ' +
   'aria-[invalid=true]:border-danger/60';
 
 interface FieldProps extends InputHTMLAttributes<HTMLInputElement> {

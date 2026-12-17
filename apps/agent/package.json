@@ -1,0 +1,17 @@
+{
+  "name": "@rawendos/agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Draait op de server zelf en leest systeemgegevens uit voor RawendOS.",
+  "scripts": {
+    "dev": "tsx watch --clear-screen=false src/index.ts",
+    "build": "tsup",
+    "start": "node dist/index.js",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@rawendos/shared": "*"
+  }
+}

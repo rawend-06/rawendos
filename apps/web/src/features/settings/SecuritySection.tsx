@@ -1,3 +1,4 @@
+import { Deck } from '@/components/layout/Deck';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
 import { Copy, Download, Fingerprint, Laptop, LogOut, ShieldCheck, Smartphone, Tablet } from 'lucide-react';
@@ -24,19 +25,19 @@ import { relativeTime } from '@/lib/format';
 
 export function SecuritySection() {
   return (
-    <div className="grid gap-3 xl:grid-cols-2">
+    <Deck className="grid-cols-2 grid-rows-[minmax(0,1fr)_auto]" labels={['Tweestapsverificatie', 'Toestellen', 'Face ID']}>
       <TwoFactorCard />
       <SessionsCard />
-      <Card className="xl:col-span-2">
+      <Card className="lg:col-span-2">
         <CardHeader
           icon={<Fingerprint />}
           title="Face ID of vingerafdruk"
           description="Inloggen met je gsm of laptop zonder wachtwoord (passkeys). Werkt via https://paneel.example.com."
           action={<Badge tone="accent">fase 7</Badge>}
-          className="pb-5 sm:pb-6"
+          className="pb-4"
         />
       </Card>
-    </div>
+    </Deck>
   );
 }
 
@@ -250,6 +251,7 @@ function SessionsCard() {
     <Card>
       <CardHeader
         icon={<Laptop />}
+        tone="blue"
         title="Ingelogde toestellen"
         description="Herken je een toestel niet? Log het dan uit en wijzig je wachtwoord."
         action={

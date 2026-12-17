@@ -6,16 +6,16 @@
   -->
   <defs>
     <linearGradient id="tile" x1="6" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#6A8BFF"/>
-      <stop offset="0.55" stop-color="#3B5BF5"/>
-      <stop offset="1" stop-color="#1E2FB8"/>
+      <stop offset="0" stop-color="#A48BFF"/>
+      <stop offset="0.55" stop-color="#6D4DFF"/>
+      <stop offset="1" stop-color="#3A1DB8"/>
     </linearGradient>
     <linearGradient id="shine" x1="32" y1="2" x2="32" y2="34" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#fff" stop-opacity="0.28"/>
       <stop offset="1" stop-color="#fff" stop-opacity="0"/>
     </linearGradient>
     <linearGradient id="orbit" x1="12" y1="44" x2="52" y2="20" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#C3D2FF"/>
+      <stop offset="0" stop-color="#ECE4FF"/>
       <stop offset="1" stop-color="#7DF3FF"/>
     </linearGradient>
     <!-- haalt een smalle band uit de kern waar de baan ervoor langs loopt -->

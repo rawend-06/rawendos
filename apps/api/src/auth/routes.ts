@@ -76,6 +76,8 @@ export function authRoutes(app: FastifyInstance, opts: { config: Config; service
       username: input.username,
       displayName: input.displayName,
       passwordHash: await hashPassword(input.password),
+      // Het eerste account is altijd de beheerder.
+      role: 'admin',
     });
     const { token } = service.createSession(user.id, meta(req, true));
     setSessionCookie(reply, config, token, true);

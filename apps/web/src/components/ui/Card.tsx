@@ -1,37 +1,57 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { Tile, type Tone } from './Tile';
 
-export function Card({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('glass rounded-3xl', className)} {...rest} />;
+/** Kaart in het inhoudspaneel. Past zich aan de beschikbare hoogte aan. */
+export function Card({ className, children, ...rest }: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className={cn(
+        'glass group/card relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[22px] transition-[box-shadow,transform] duration-300 hover:shadow-[inset_0_1px_0_var(--highlight),0_22px_50px_-22px_color-mix(in_oklab,var(--accent)_55%,transparent)]',
+        className,
+      )}
+      {...rest}
+    >
+      {/* lichtlijn op de bovenrand van het glas */}
+      <span className="pointer-events-none absolute inset-x-8 top-0 h-px bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.9),transparent)] opacity-70 transition-opacity duration-300 group-hover/card:opacity-100" aria-hidden />
+      {children}
+    </div>
+  );
 }
 
 export function CardHeader({
   title,
   description,
   icon,
+  tone = 'blue',
   action,
   className,
 }: {
   title: ReactNode;
   description?: ReactNode;
   icon?: ReactNode;
+  /** Kleur van de icoontegel. */
+  tone?: Tone;
   action?: ReactNode;
   className?: string;
 }) {
   return (
-    <div className={cn('flex flex-wrap items-start gap-3 px-5 pt-5 sm:px-6 sm:pt-6', className)}>
+    <div className={cn('flex shrink-0 items-center gap-3 px-4 pt-4 sm:px-5', className)}>
       {icon && (
-        <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent [&_svg]:size-[18px]">{icon}</div>
+        <Tile tone={tone} size={32} soft>
+          {icon}
+        </Tile>
       )}
-      <div className="min-w-0 flex-1 basis-[13rem]">
-        <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-fg">{title}</h3>
-        {description && <p className="mt-0.5 text-[13px] leading-relaxed text-muted">{description}</p>}
+      <div className="min-w-0 flex-1">
+        <h3 className="truncate text-[14.5px] font-semibold tracking-[-0.01em] text-fg">{title}</h3>
+        {description && <p className="truncate text-[12.5px] text-muted">{description}</p>}
       </div>
       {action}
     </div>
   );
 }
 
+/** Inhoud van een kaart. Is er echt te veel, dan schuift alleen dit blok, nooit de pagina. */
 export function CardBody({ className, ...rest }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('px-5 pt-4 pb-5 sm:px-6 sm:pb-6', className)} {...rest} />;
+  return <div className={cn('min-h-0 flex-1 overflow-y-auto px-4 pt-3 pb-4 [scrollbar-width:thin] sm:px-5', className)} {...rest} />;
 }

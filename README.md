@@ -13,17 +13,33 @@ rawendos/
 │  │     ├─ app/          router, menu, thema, sneltoetsen
 │  │     ├─ components/   design system en layout
 │  │     └─ features/     één map per onderdeel (auth, dashboard, settings, ...)
-│  └─ api/        backend: Fastify, SQLite (Drizzle), sessies, 2FA
+│  ├─ api/        backend: Fastify, SQLite (Drizzle), sessies, 2FA
+│  │  └─ src/
+│  │     ├─ auth/           inloggen, sessies, 2FA, blokkering, rollen
+│  │     ├─ users/          gebruikersbeheer (alleen beheerder)
+│  │     ├─ metrics/        live-stroom, geschiedenis, meldingen bij problemen
+│  │     ├─ notifications/  meldingen per gebruiker
+│  │     └─ db/             schema en migraties
+│  └─ agent/      dienst op de server zelf: leest /proc en /sys uit (alleen lezen)
 │     └─ src/
-│        ├─ auth/  inloggen, sessies, 2FA, blokkering
-│        └─ db/    schema en migraties
+│        ├─ linux/  echte gegevens
+│        └─ demo/   nagebootste gegevens, altijd gemarkeerd als demo
 ├─ packages/
 │  └─ shared/     schema's en types die web en api delen
 └─ scripts/       hulpscripts (app-iconen maken)
 ```
 
-Later komen er bij: `apps/agent` (de dienst op de server die systeemopdrachten uitvoert, met
-echte data en een aparte, duidelijk gemarkeerde demo-laag) en `deploy/` (Docker, Caddy, installatie).
+Later komt er `deploy/` bij (Docker, Caddy, installatie op de server).
+
+## Rollen
+
+| Rol | Wat mag die |
+|---|---|
+| Beheerder | Alles: server, websites, containers, netwerk, gebruikers en alle persoonlijke onderdelen |
+| Gebruiker | Alleen de persoonlijke onderdelen (agenda, taken, notities, aftellen, uitgaven, delen, printer). Ziet niets van de server |
+
+Het eerste account is altijd beheerder. Gebruikers voeg je toe via Instellingen › Gebruikers.
+De API controleert de rol bij elk verzoek; het verbergen in het menu is alleen gemak.
 
 ## Lokaal starten
 
@@ -34,6 +50,10 @@ npm install
 npm run dev
 ```
 
+Dit start drie dingen: de agent, de API en de website. Op Windows en macOS draait de agent in
+**demo-modus**: de cijfers zijn nagebootst en dat staat er ook bij ("Demo-gegevens"). Op de Linux-server
+leest hij de echte gegevens uit.
+
 Open daarna <http://localhost:5173>. De eerste keer maak je een account aan. Dat kan alleen vanaf
 je eigen netwerk (of Tailscale), nooit via internet.
 
@@ -43,14 +63,14 @@ De lokale database staat in `apps/api/data/`. Wis die map om opnieuw te beginnen
 
 | Commando | Wat het doet |
 |---|---|
-| `npm run dev` | API en website samen starten, met automatisch herladen |
+| `npm run dev` | Agent, API en website samen starten, met automatisch herladen |
 | `npm test` | Tests draaien |
 | `npm run typecheck` | Typecontrole van alles |
 | `npm run build` | Productieversie bouwen |
 | `npm start` | Productieversie starten (`NODE_ENV=production`) |
 | `npm run icons` | Favicon en app-iconen opnieuw maken uit `apps/web/brand/logo-mark.svg` |
 
-Instellingen van de API staan in `apps/api/.env.example`.
+Instellingen staan in `apps/api/.env.example` en `apps/agent/.env.example`.
 
 ## Beveiliging
 
@@ -65,7 +85,7 @@ Instellingen van de API staan in `apps/api/.env.example`.
 | Fase | Inhoud | Status |
 |---|---|---|
 | 0 | Fundament: login met 2FA, logo, design system, layout, PWA | klaar |
-| 1 | Live server: overzicht, widgets, serverpagina, grafieken | |
+| 1 | Live server: overzicht, widgets, serverpagina, grafieken, meldingen, rollen | klaar |
 | 2 | Hosting: websites, containers, logs, domeinen, backups | |
 | 3 | Beheer: bestanden, terminal | |
 | 4 | Persoonlijke hub: agenda, morgen, taken, notities, aftellen, uitgaven, quick-add | |

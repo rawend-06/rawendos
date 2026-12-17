@@ -23,6 +23,16 @@ import {
   Zap,
   type LucideIcon,
 } from 'lucide-react';
+import { useMemo } from 'react';
+import type { Role } from '@rawendos/shared';
+import type { Tone } from '@/components/ui/Tile';
+import { useUser } from '@/features/auth/queries';
+
+/** Menu voor de ingelogde gebruiker (beheerder ziet alles). */
+export function useNav() {
+  const { role } = useUser();
+  return useMemo(() => navFor(role), [role]);
+}
 
 export interface NavItem {
   id: string;
@@ -36,6 +46,10 @@ export interface NavItem {
   /** Korte uitleg, ook gebruikt op de pagina "komt eraan" en in de zoekfunctie. */
   description: string;
   features: string[];
+  /** Alleen zichtbaar voor de beheerder. */
+  admin?: boolean;
+  /** Eigen kleur van het onderdeel (icoontegel). */
+  tone: Tone;
 }
 
 export interface NavGroup {
@@ -49,6 +63,7 @@ export const navGroups: NavGroup[] = [
     items: [
       {
         id: 'overview',
+        tone: 'blue',
         label: 'Overzicht',
         path: '/',
         icon: LayoutDashboard,
@@ -59,6 +74,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'agenda',
+        tone: 'blue',
         label: 'Agenda',
         path: '/agenda',
         icon: CalendarDays,
@@ -69,6 +85,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'tomorrow',
+        tone: 'blue',
         label: 'Morgen',
         path: '/morgen',
         icon: MoonStar,
@@ -79,6 +96,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'tasks',
+        tone: 'blue',
         label: 'Taken',
         path: '/taken',
         icon: ListChecks,
@@ -89,6 +107,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'notes',
+        tone: 'blue',
         label: 'Notities',
         path: '/notities',
         icon: NotebookPen,
@@ -99,6 +118,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'countdowns',
+        tone: 'blue',
         label: 'Aftellen',
         path: '/aftellen',
         icon: Hourglass,
@@ -109,6 +129,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'expenses',
+        tone: 'blue',
         label: 'Uitgaven',
         path: '/uitgaven',
         icon: Wallet,
@@ -119,6 +140,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'share',
+        tone: 'blue',
         label: 'Delen',
         path: '/delen',
         icon: Share2,
@@ -134,6 +156,8 @@ export const navGroups: NavGroup[] = [
     items: [
       {
         id: 'server',
+        tone: 'blue',
+        admin: true,
         label: 'Server',
         path: '/server',
         icon: Server,
@@ -144,6 +168,8 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'websites',
+        tone: 'blue',
+        admin: true,
         label: 'Websites',
         path: '/websites',
         icon: Globe,
@@ -154,6 +180,8 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'containers',
+        tone: 'blue',
+        admin: true,
         label: 'Containers',
         path: '/containers',
         icon: Boxes,
@@ -164,6 +192,8 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'files',
+        tone: 'blue',
+        admin: true,
         label: 'Bestanden',
         path: '/bestanden',
         icon: FolderOpen,
@@ -174,6 +204,8 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'terminal',
+        tone: 'blue',
+        admin: true,
         label: 'Terminal',
         path: '/terminal',
         icon: SquareTerminal,
@@ -184,6 +216,8 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'databases',
+        tone: 'blue',
+        admin: true,
         label: 'Databases',
         path: '/databases',
         icon: Database,
@@ -194,6 +228,8 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'apps',
+        tone: 'blue',
+        admin: true,
         label: 'Apps',
         path: '/apps',
         icon: Store,
@@ -209,6 +245,8 @@ export const navGroups: NavGroup[] = [
     items: [
       {
         id: 'network',
+        tone: 'blue',
+        admin: true,
         label: 'Netwerk',
         path: '/netwerk',
         icon: Network,
@@ -219,6 +257,8 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'devices',
+        tone: 'blue',
+        admin: true,
         label: 'Apparaten',
         path: '/apparaten',
         icon: MonitorSmartphone,
@@ -229,6 +269,8 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'firewall',
+        tone: 'blue',
+        admin: true,
         label: 'Firewall',
         path: '/firewall',
         icon: ShieldCheck,
@@ -239,6 +281,8 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'energy',
+        tone: 'blue',
+        admin: true,
         label: 'Energie',
         path: '/energie',
         icon: Zap,
@@ -249,6 +293,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'printer',
+        tone: 'blue',
         label: 'Printer',
         path: '/printer',
         icon: Printer,
@@ -264,23 +309,25 @@ export const navGroups: NavGroup[] = [
     items: [
       {
         id: 'notifications',
+        tone: 'blue',
         label: 'Meldingen',
         path: '/meldingen',
         icon: Bell,
         key: 'j',
-        phase: 7,
-        description: 'Wat je wanneer te horen krijgt, op gsm en laptop.',
+        phase: 1,
+        description: 'Je meldingen lezen en opruimen. Instellen per soort en pushmeldingen volgen in fase 7.',
         features: ['Per soort aan of uit', 'Sites offline of terug online', 'Server te warm of schijf vol', 'Testmelding'],
       },
       {
         id: 'settings',
+        tone: 'blue',
         label: 'Instellingen',
         path: '/instellingen',
         icon: Settings,
         key: ',',
         phase: 0,
-        description: 'Account, beveiliging, toestellen en thema.',
-        features: ['Wachtwoord en 2FA', 'Ingelogde toestellen', 'Thema'],
+        description: 'Account, beveiliging, gebruikers en thema.',
+        features: ['Wachtwoord en 2FA', 'Ingelogde toestellen', 'Gebruikers en rollen', 'Thema'],
       },
     ],
   },
@@ -292,4 +339,13 @@ export const findNavItem = (pathname: string) =>
   navItems.find((item) => (item.path === '/' ? pathname === '/' : pathname === item.path || pathname.startsWith(`${item.path}/`)));
 
 /** Onderdelen in de onderbalk op gsm; de rest zit achter "Meer". */
-export const mobilePrimary = ['overview', 'agenda', 'tasks', 'server'];
+export const mobilePrimaryFor = (role: Role) => (role === 'admin' ? ['overview', 'agenda', 'tasks', 'server'] : ['overview', 'agenda', 'tasks', 'notes']);
+
+export const canSee = (item: NavItem, role: Role) => !item.admin || role === 'admin';
+
+/** Menu zoals deze gebruiker het mag zien. */
+export function navFor(role: Role) {
+  const groups = navGroups.map((g) => ({ ...g, items: g.items.filter((i) => canSee(i, role)) })).filter((g) => g.items.length > 0);
+  const items = groups.flatMap((g) => g.items);
+  return { groups, items, mobilePrimary: mobilePrimaryFor(role) };
+}

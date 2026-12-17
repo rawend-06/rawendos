@@ -1,42 +1,57 @@
 import { Link } from '@tanstack/react-router';
 import { motion } from 'motion/react';
-import { ArrowUpRight, Check, Server } from 'lucide-react';
-import { navItems } from '@/app/nav';
+import { ArrowRight, ArrowUpRight, Bell, Check, Map as MapIcon, SlidersHorizontal, Zap } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useNav } from '@/app/nav';
+import { Deck } from '@/components/layout/Deck';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge, Kbd } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
-import { OrbitScene, type OrbitNode } from '@/components/visual/OrbitScene';
+import { Tile } from '@/components/ui/Tile';
 import { useUser } from '@/features/auth/queries';
+import { NotificationList } from '@/features/notifications/NotificationList';
+import { useNotifications } from '@/features/notifications/queries';
+import { CoresWidget, DisksWidget, NetworkWidget, ServerWidget, SystemWidget } from '@/features/server/widgets';
 import { cn } from '@/lib/cn';
 import { greeting, longDate } from '@/lib/format';
+import { CustomizeDialog } from './CustomizeDialog';
+import { useWidgetLayout, type WidgetDef } from './use-layout';
 
-// Plaatsen rond de server waar vanaf fase 2 je echte websites komen.
-const placeholderNodes: OrbitNode[] = [
-  { id: 'w1', angle: -30, ring: 1, label: 'Website', tone: 'muted' },
-  { id: 'w2', angle: 90, ring: 1, label: 'Website', tone: 'muted' },
-  { id: 'w3', angle: 210, ring: 1, label: 'Website', tone: 'muted' },
-  { id: 'c1', angle: 30, ring: 2, tone: 'muted' },
-  { id: 'c2', angle: 150, ring: 2, tone: 'muted' },
-  { id: 'c3', angle: 270, ring: 2, tone: 'muted' },
+interface Widget extends WidgetDef {
+  admin?: boolean;
+  render: () => ReactNode;
+}
+
+const widgets: Widget[] = [
+  { id: 'server', admin: true, title: 'Je server', description: 'Live kern met processor, geheugen, temperatuur en opslag', defaultSize: 'wide', render: () => <ServerWidget /> },
+  { id: 'quick', title: 'Snel doen', description: 'Acties en snelkoppelingen', defaultSize: 'normal', render: () => <QuickWidget /> },
+  { id: 'notifications', title: 'Meldingen', description: 'Je laatste meldingen', defaultSize: 'normal', render: () => <NotificationsWidget /> },
+  { id: 'network', admin: true, title: 'Netwerk live', description: 'Verkeer binnen en buiten', defaultSize: 'normal', render: () => <NetworkWidget /> },
+  { id: 'disks', admin: true, title: 'Opslag', description: 'Ruimte op je schijven', defaultSize: 'normal', render: () => <DisksWidget /> },
+  { id: 'system', admin: true, title: 'Systeem', description: 'Wat er in je server zit', defaultSize: 'normal', defaultVisible: false, render: () => <SystemWidget /> },
+  { id: 'cores', admin: true, title: 'Per kern', description: 'Elke processorkern apart', defaultSize: 'normal', defaultVisible: false, render: () => <CoresWidget /> },
+  { id: 'plan', title: 'Bouwplan', description: 'Wat er klaar is en wat er komt', defaultSize: 'normal', defaultVisible: false, render: () => <PlanWidget /> },
 ];
-
-const phases = [
-  { n: 0, title: 'Fundament', text: 'Login met 2FA, ontwerp, menu, PWA' },
-  { n: 1, title: 'Live server', text: 'Overzicht, widgets, grafieken' },
-  { n: 2, title: 'Hosting', text: 'Websites, containers, domeinen' },
-  { n: 3, title: 'Beheer', text: 'Bestanden en terminal' },
-  { n: 4, title: 'Persoonlijke hub', text: 'Agenda, taken, notities, uitgaven' },
-  { n: 5, title: 'Netwerk', text: 'Netwerk, apparaten, firewall, energie' },
-  { n: 6, title: 'Uitbreidingen', text: 'Databases, apps, printer, delen' },
-  { n: 7, title: 'Afwerking', text: 'Meldingen, synchronisatie, live zetten' },
-];
-const CURRENT_PHASE = 0;
-
-const quickLinks = ['server', 'websites', 'agenda', 'tasks', 'notes', 'settings'];
 
 export function DashboardPage() {
   const user = useUser();
   const firstName = user.displayName.split(' ')[0];
+  const available = useMemo(() => widgets.filter((w) => !w.admin || user.role === 'admin'), [user.role]);
+  const layout = useWidgetLayout('dashboard', available);
+  const [customizing, setCustomizing] = useState(false);
+  const visible = layout.items.filter((i) => i.visible);
+
+  // Alles moet op één scherm passen: op de laptop maximaal 6 vakken (een brede widget telt voor 2).
+  const shown: typeof visible = [];
+  let cells = 0;
+  for (const item of visible) {
+    const need = item.size === 'wide' ? 2 : 1;
+    if (cells + need > CAPACITY) continue;
+    shown.push(item);
+    cells += need;
+  }
+  const hidden = visible.length - shown.length;
 
   return (
     <>
@@ -47,94 +62,157 @@ export function DashboardPage() {
             {greeting()}, <span className="text-gradient">{firstName}</span>
           </>
         }
-        description="Hier komt je dagelijkse cockpit: je server live in het midden, met je sites, taken en afspraken eromheen."
+        actions={
+          <>
+            {hidden > 0 && <Badge>{hidden} past niet op het scherm</Badge>}
+            <Button size="sm" icon={<SlidersHorizontal className="size-4" />} onClick={() => setCustomizing(true)}>
+              Aanpassen
+            </Button>
+          </>
+        }
       />
 
-      <div className="grid gap-3 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Card className="relative overflow-hidden">
-          <CardHeader
-            icon={<Server />}
-            title="Je server"
-            description="Processor, geheugen, temperatuur en opslag, live."
-            action={<Badge tone="warning" dot>Nog geen live data</Badge>}
-          />
-          <CardBody>
-            <div className="mx-auto max-w-[460px] py-2">
-              <OrbitScene
-                nodes={placeholderNodes}
-                center={
-                  <div className="px-3 text-center">
-                    <Server className="mx-auto size-7 text-accent" />
-                    <p className="mt-2 text-[13px] font-semibold text-fg">Server</p>
-                    <p className="text-[11px] text-subtle">live vanaf fase 1</p>
-                  </div>
-                }
-              />
-            </div>
-            <p className="mt-2 text-center text-[12.5px] text-subtle">
-              Er worden hier bewust geen verzonnen cijfers getoond. De meters koppelen in fase 1 aan je echte server.
+      {layout.ready &&
+        (shown.length === 0 ? (
+          <Card className="flex-1 items-center justify-center">
+            <p className="text-[13.5px] text-muted">
+              Alle widgets staan uit.{' '}
+              <button className="font-medium text-accent" onClick={() => setCustomizing(true)}>
+                Kies er een paar
+              </button>
+              .
             </p>
-          </CardBody>
-        </Card>
-
-        <div className="grid content-start gap-3">
-          <Card>
-            <CardHeader title="Bouwplan" description={`Fase ${CURRENT_PHASE} is klaar, fase ${CURRENT_PHASE + 1} is de volgende.`} />
-            <CardBody className="pt-3">
-              <ol className="relative space-y-0.5">
-                {phases.map((p, i) => {
-                  const done = p.n <= CURRENT_PHASE;
-                  const next = p.n === CURRENT_PHASE + 1;
-                  return (
-                    <motion.li
-                      key={p.n}
-                      initial={{ opacity: 0, x: -6 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: 0.05 + i * 0.035 }}
-                      className={cn('flex items-center gap-3 rounded-xl px-2 py-2', next && 'bg-accent-soft')}
-                    >
-                      <span
-                        className={cn(
-                          'grid size-6 shrink-0 place-items-center rounded-full text-[11px] font-semibold tabular',
-                          done ? 'bg-success text-white' : next ? 'bg-accent text-white' : 'bg-sunken text-subtle',
-                        )}
-                      >
-                        {done ? <Check className="size-3.5" strokeWidth={3} /> : p.n}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className={cn('text-[13.5px] font-medium', done || next ? 'text-fg' : 'text-muted')}>{p.title}</p>
-                        <p className="truncate text-[12px] text-subtle">{p.text}</p>
-                      </div>
-                      {next && <Badge tone="accent">volgende</Badge>}
-                    </motion.li>
-                  );
-                })}
-              </ol>
-            </CardBody>
           </Card>
+        ) : (
+          <Deck className={cn('grid-flow-row-dense grid-cols-3', cells > 3 ? 'grid-rows-2' : 'grid-rows-1')} labels={shown.map((i) => available.find((x) => x.id === i.id)!.title)}>
+            {shown.map((item, i) => {
+              const w = available.find((x) => x.id === item.id)!;
+              return (
+                <motion.div
+                  key={item.id}
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.04, duration: 0.3, ease: [0.2, 0.8, 0.2, 1] }}
+                  className={cn('flex min-h-0 min-w-0 flex-col [&>*]:flex-1', item.size === 'wide' && 'lg:col-span-2')}
+                >
+                  {w.render()}
+                </motion.div>
+              );
+            })}
+          </Deck>
+        ))}
 
-          <Card>
-            <CardHeader title="Snel naar" description={<>Tip: druk <Kbd>g</Kbd> en dan een letter, of <Kbd>?</Kbd> voor alles.</>} />
-            <CardBody className="grid grid-cols-2 gap-2 pt-3 sm:grid-cols-3">
-              {quickLinks.map((id) => {
-                const item = navItems.find((n) => n.id === id)!;
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={id}
-                    to={item.path}
-                    className="group relative flex flex-col gap-3 rounded-2xl border border-line bg-sunken p-3 transition-[transform,border-color,background-color] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:bg-surface-2"
-                  >
-                    <Icon className="size-[18px] text-accent" />
-                    <span className="text-[13px] font-medium text-fg">{item.label}</span>
-                    <ArrowUpRight className="absolute top-3 right-3 size-3.5 text-subtle opacity-0 transition-opacity group-hover:opacity-100" />
-                  </Link>
-                );
-              })}
-            </CardBody>
-          </Card>
-        </div>
-      </div>
+      <CustomizeDialog
+        open={customizing}
+        onOpenChange={setCustomizing}
+        items={layout.items}
+        defs={available}
+        onChange={layout.setItems}
+        onReset={layout.reset}
+      />
     </>
+  );
+}
+
+// ---------------------------------------------------------------- algemene widgets
+
+function QuickWidget() {
+  const { role } = useUser();
+  const { items } = useNav();
+  const ids = role === 'admin' ? ['server', 'websites', 'agenda', 'tasks', 'notes', 'settings'] : ['agenda', 'tasks', 'notes', 'tomorrow', 'share', 'settings'];
+  return (
+    <Card className="h-full">
+      <CardHeader icon={<Zap />} title="Snel doen" description={<>Tip: <Kbd>g</Kbd> + letter, of <Kbd>?</Kbd></>} />
+      <CardBody className="flex flex-col gap-2">
+        <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-3 gap-2">
+          {ids.map((id) => {
+            const item = items.find((n) => n.id === id);
+            if (!item) return null;
+            const Icon = item.icon;
+            return (
+              <Link
+                key={id}
+                to={item.path}
+                className="group relative flex min-h-0 flex-col items-center justify-center gap-1.5 glass-tile rounded-2xl p-2 text-center transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_22px_-14px_var(--accent)]"
+              >
+                <Tile size={32} soft>
+                  <Icon />
+                </Tile>
+                <span className="max-w-full truncate text-[12px] font-medium text-fg">{item.label}</span>
+                <ArrowUpRight className="absolute top-2.5 right-2.5 size-3.5 text-subtle opacity-0 transition-opacity group-hover:opacity-100" />
+              </Link>
+            );
+          })}
+        </div>
+      </CardBody>
+    </Card>
+  );
+}
+
+function NotificationsWidget() {
+  const { data } = useNotifications();
+  return (
+    <Card className="h-full">
+      <CardHeader
+        icon={<Bell />}
+        title="Meldingen"
+        description={data?.unread ? `${data.unread} ongelezen` : 'Alles gelezen'}
+        action={
+          <Link to="/meldingen" className="flex h-8 items-center gap-1 rounded-full bg-accent-soft px-3 text-[12.5px] font-medium text-accent hover:bg-accent hover:text-white">
+            Alle <ArrowRight className="size-3.5" />
+          </Link>
+        }
+      />
+      <CardBody>
+        <NotificationList items={(data?.items ?? []).slice(0, 4)} compact />
+      </CardBody>
+    </Card>
+  );
+}
+
+const phases = [
+  { n: 0, title: 'Fundament', text: 'Login met 2FA, ontwerp, menu, PWA' },
+  { n: 1, title: 'Live server', text: 'Overzicht, widgets, grafieken, rollen' },
+  { n: 2, title: 'Hosting', text: 'Websites, containers, domeinen' },
+  { n: 3, title: 'Beheer', text: 'Bestanden en terminal' },
+  { n: 4, title: 'Persoonlijke hub', text: 'Agenda, taken, notities, uitgaven' },
+  { n: 5, title: 'Netwerk', text: 'Netwerk, apparaten, firewall, energie' },
+  { n: 6, title: 'Uitbreidingen', text: 'Databases, apps, printer, delen' },
+  { n: 7, title: 'Afwerking', text: 'Meldingen, synchronisatie, live zetten' },
+];
+const CURRENT_PHASE = 1;
+const CAPACITY = 6;
+
+function PlanWidget() {
+  return (
+    <Card className="h-full">
+      <CardHeader icon={<MapIcon />} title="Bouwplan" description={`Fase ${CURRENT_PHASE} klaar, fase ${CURRENT_PHASE + 1} is de volgende`} />
+      <CardBody className="pt-2">
+        <ol className="space-y-px">
+          {phases.map((p) => {
+            const done = p.n <= CURRENT_PHASE;
+            const next = p.n === CURRENT_PHASE + 1;
+            return (
+              <li key={p.n} className={cn('flex items-center gap-2.5 rounded-xl px-2 py-1', next && 'bg-accent-soft')}>
+                <span
+                  className={cn(
+                    'grid size-5 shrink-0 place-items-center rounded-full text-[10.5px] font-semibold tabular',
+                    done ? 'bg-success text-white' : next ? 'bg-accent text-white' : 'bg-sunken text-subtle',
+                  )}
+                >
+                  {done ? <Check className="size-3" strokeWidth={3} /> : p.n}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className={cn('truncate text-[12.5px] font-medium', done || next ? 'text-fg' : 'text-muted')}>
+                    {p.title} <span className="font-normal text-subtle">· {p.text}</span>
+                  </p>
+                </div>
+                {next && <Badge tone="accent">volgende</Badge>}
+              </li>
+            );
+          })}
+        </ol>
+      </CardBody>
+    </Card>
   );
 }

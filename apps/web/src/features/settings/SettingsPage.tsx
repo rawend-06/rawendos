@@ -5,21 +5,26 @@ import { cn } from '@/lib/cn';
 import { AccountSection } from './AccountSection';
 import { AppearanceSection } from './AppearanceSection';
 import { SecuritySection } from './SecuritySection';
+import { UsersSection } from './UsersSection';
+import { useUser } from '@/features/auth/queries';
 
-const tabs = [
+const allTabs = [
   { id: 'account', label: 'Account' },
   { id: 'security', label: 'Beveiliging' },
+  { id: 'users', label: 'Gebruikers', admin: true },
   { id: 'appearance', label: 'Weergave en app' },
 ] as const;
-type TabId = (typeof tabs)[number]['id'];
+type TabId = (typeof allTabs)[number]['id'];
 
 export function SettingsPage() {
   const [tab, setTab] = useState<TabId>('account');
+  const { role } = useUser();
+  const tabs = allTabs.filter((t) => !('admin' in t) || role === 'admin');
 
   return (
     <>
-      <PageHeader title="Instellingen" description="Je account, beveiliging, ingelogde toestellen en thema." />
-      <div className="glass mb-4 inline-flex rounded-2xl p-1" role="tablist" aria-label="Instellingen">
+      <PageHeader title="Instellingen" description={role === 'admin' ? 'Je account, beveiliging, gebruikers en thema.' : 'Je account, beveiliging, ingelogde toestellen en thema.'} />
+      <div className="mb-3 inline-flex max-w-full shrink-0 self-start overflow-x-auto rounded-full bg-sunken p-1 [scrollbar-width:none]" role="tablist" aria-label="Instellingen">
         {tabs.map((t) => (
           <button
             key={t.id}
@@ -27,14 +32,14 @@ export function SettingsPage() {
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
             className={cn(
-              'relative h-9 rounded-xl px-4 text-[13.5px] font-medium transition-colors',
-              tab === t.id ? 'text-fg' : 'text-muted hover:text-fg',
+              'relative h-8 shrink-0 rounded-full px-4 text-[13px] font-medium transition-colors',
+              tab === t.id ? 'text-white' : 'text-muted hover:text-fg',
             )}
           >
             {tab === t.id && (
               <motion.span
                 layoutId="settings-tab"
-                className="absolute inset-0 rounded-xl bg-surface-2 shadow-[inset_0_1px_0_var(--highlight),0_2px_8px_-2px_hsl(var(--shadow-color)/0.25)]"
+                className="bg-brand absolute inset-0 rounded-full shadow-[0_6px_14px_-8px_var(--accent)]"
                 transition={{ type: 'spring', stiffness: 500, damping: 38 }}
               />
             )}
@@ -43,9 +48,10 @@ export function SettingsPage() {
         ))}
       </div>
 
-      <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }} role="tabpanel">
+      <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }} role="tabpanel" className="flex min-h-0 flex-1 flex-col">
         {tab === 'account' && <AccountSection />}
         {tab === 'security' && <SecuritySection />}
+        {tab === 'users' && role === 'admin' && <UsersSection />}
         {tab === 'appearance' && <AppearanceSection />}
       </motion.div>
     </>

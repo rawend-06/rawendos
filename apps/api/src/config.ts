@@ -11,6 +11,9 @@ export interface Config {
   /** Welke proxy's (bv. Caddy) het echte IP-adres mogen doorgeven. */
   trustProxy: boolean | string | string[];
   cookieSecure: boolean;
+  /** Adres van de RawendOS-agent op de server; null = geen agent (bv. in tests). */
+  agentUrl: string | null;
+  agentToken: string;
 }
 
 function parseTrustProxy(value: string | undefined): Config['trustProxy'] {
@@ -32,6 +35,8 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     webDist: production ? path.resolve(process.env.RAWENDOS_WEB_DIST ?? '../web/dist') : null,
     trustProxy: parseTrustProxy(process.env.RAWENDOS_TRUST_PROXY),
     cookieSecure: process.env.RAWENDOS_COOKIE_SECURE ? process.env.RAWENDOS_COOKIE_SECURE === 'true' : production,
+    agentUrl: env === 'test' ? null : (process.env.RAWENDOS_AGENT_URL ?? 'http://127.0.0.1:4100'),
+    agentToken: process.env.RAWENDOS_AGENT_TOKEN ?? (production ? '' : 'dev-agent-token'),
     ...overrides,
   };
 }
