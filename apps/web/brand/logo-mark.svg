@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!--
+    RawendOS-logo: een kern (je server) met een baan en een satelliet (je sites en toestellen).
+    De baan loopt achter de kern langs en vooraan erover, wat diepte geeft.
+    Houd dit gelijk met apps/web/src/components/brand/LogoMark.tsx.
+  -->
+  <defs>
+    <linearGradient id="tile" x1="6" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#6A8BFF"/>
+      <stop offset="0.55" stop-color="#3B5BF5"/>
+      <stop offset="1" stop-color="#1E2FB8"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="32" y1="2" x2="32" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="orbit" x1="12" y1="44" x2="52" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#C3D2FF"/>
+      <stop offset="1" stop-color="#7DF3FF"/>
+    </linearGradient>
+    <!-- haalt een smalle band uit de kern waar de baan ervoor langs loopt -->
+    <mask id="core-cut" maskUnits="userSpaceOnUse" x="-16" y="-16" width="96" height="96">
+      <rect x="-16" y="-16" width="96" height="96" fill="#fff"/>
+      <path d="M10 32A22 5 0 0 0 54 32" fill="none" stroke="#000" stroke-width="5.4"/>
+    </mask>
+  </defs>
+  <!--tile-->
+  <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#tile)"/>
+  <rect x="2" y="2" width="60" height="60" rx="17" fill="url(#shine)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="16.25" stroke="#fff" stroke-opacity="0.18" stroke-width="1.5"/>
+  <!--/tile-->
+  <g transform="rotate(-32 32 32)">
+    <!-- achterkant van de baan -->
+    <ellipse cx="32" cy="32" rx="22" ry="5" fill="none" stroke="url(#orbit)" stroke-width="3.2"/>
+    <!-- kern -->
+    <circle cx="32" cy="32" r="9" fill="#fff" mask="url(#core-cut)"/>
+    <!-- voorkant van de baan -->
+    <path d="M10 32A22 5 0 0 0 54 32" fill="none" stroke="url(#orbit)" stroke-width="3.2"/>
+    <!-- satelliet -->
+    <circle cx="54" cy="32" r="3.6" fill="#7DF3FF"/>
+  </g>
+</svg>

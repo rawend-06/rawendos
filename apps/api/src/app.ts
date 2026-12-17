@@ -1,0 +1,104 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import Fastify, { type FastifyError } from 'fastify';
+import cookie from '@fastify/cookie';
+import helmet from '@fastify/helmet';
+import rateLimit from '@fastify/rate-limit';
+import fastifyStatic from '@fastify/static';
+import type { ApiErrorBody } from '@rawendos/shared';
+import { registerAuthGuard } from './auth/plugin';
+import { authRoutes } from './auth/routes';
+import { AuthService } from './auth/service';
+import { loadConfig, type Config } from './config';
+import { openDatabase } from './db/client';
+import { HttpError } from './lib/http';
+
+export async function buildApp(overrides: Partial<Config> = {}) {
+  const config = loadConfig(overrides);
+  const { db, sqlite } = openDatabase(config.dataDir);
+
+  const app = Fastify({
+    trustProxy: config.trustProxy,
+    bodyLimit: 1024 * 1024,
+    logger:
+      config.env === 'test'
+        ? false
+        : {
+            level: config.env === 'production' ? 'info' : 'debug',
+            // Wachtwoorden en cookies komen nooit in de logs.
+            redact: ['req.headers.cookie', 'req.headers.authorization'],
+          },
+  });
+
+  app.addHook('onClose', async () => sqlite.close());
+
+  await app.register(cookie);
+  await app.register(rateLimit, { global: false });
+  await app.register(helmet, {
+    contentSecurityPolicy: {
+      useDefaults: false,
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        fontSrc: ["'self'", 'data:'],
+        connectSrc: ["'self'"],
+        workerSrc: ["'self'"],
+        manifestSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        frameAncestors: ["'none'"],
+      },
+    },
+    crossOriginEmbedderPolicy: false,
+  });
+
+  app.setErrorHandler((error: FastifyError, req, reply) => {
+    if (error instanceof HttpError) {
+      return reply.status(error.statusCode).send({ error: error.code, message: error.message } satisfies ApiErrorBody);
+    }
+    const status = error.statusCode ?? 500;
+    if (status === 429) {
+      return reply.status(429).send({ error: 'too_many_requests', message: 'Even rustig aan: te veel verzoeken. Probeer zo opnieuw.' });
+    }
+    if (status < 500) {
+      return reply.status(status).send({ error: 'bad_request', message: 'Ongeldig verzoek.' });
+    }
+    req.log.error(error);
+    return reply.status(500).send({ error: 'server_error', message: 'Er ging iets mis op de server.' });
+  });
+
+  const authService = new AuthService(db);
+  registerAuthGuard(app, authService);
+  authRoutes(app, { config, service: authService });
+
+  app.get('/api/health', { config: { public: true } }, async () => ({ ok: true }));
+
+  // In productie serveert de API ook de gebouwde frontend (één poort achter Caddy).
+  if (config.webDist && fs.existsSync(config.webDist)) {
+    await app.register(fastifyStatic, {
+      root: config.webDist,
+      wildcard: false,
+      setHeaders(res, filePath) {
+        const name = path.basename(filePath);
+        if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+          res.header('Cache-Control', 'public, max-age=31536000, immutable');
+        } else if (name === 'sw.js' || name.endsWith('.html') || name.endsWith('.webmanifest')) {
+          res.header('Cache-Control', 'no-cache');
+        }
+      },
+    });
+  }
+
+  app.setNotFoundHandler((req, reply) => {
+    if (req.url.startsWith('/api/') || !config.webDist || req.method !== 'GET') {
+      return reply.status(404).send({ error: 'not_found', message: 'Niet gevonden.' } satisfies ApiErrorBody);
+    }
+    // Alle andere paden horen bij de app (client-side routing).
+    return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
+  });
+
+  return { app, config, db };
+}

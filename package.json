@@ -1,0 +1,26 @@
+{
+  "name": "rawendos",
+  "private": true,
+  "type": "module",
+  "description": "RawendOS: persoonlijk serverpaneel en dagelijkse cockpit",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c cyan,magenta \"npm run dev -w @rawendos/api\" \"npm run dev -w @rawendos/web\"",
+    "build": "npm run build -w @rawendos/web && npm run build -w @rawendos/api",
+    "start": "npm run start -w @rawendos/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "icons": "node scripts/generate-icons.mjs"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "concurrently": "^10.1.0",
+    "typescript": "^7.0.2"
+  }
+}

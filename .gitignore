@@ -1,0 +1,19 @@
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# Lokale data (database, uploads) en geheimen
+apps/api/data/
+data/
+.env
+.env.*
+!.env.example
+
+# Inspiratievideo: niet meenemen in de code
+*.mp4
+
+.DS_Store
+Thumbs.db

@@ -1,0 +1,98 @@
+import { z } from 'zod';
+
+/** Schema's en types die frontend en backend allebei gebruiken. */
+
+export const usernameSchema = z
+  .string()
+  .trim()
+  .min(2, 'Minstens 2 tekens')
+  .max(32, 'Maximaal 32 tekens')
+  .regex(/^[a-zA-Z0-9._-]+$/, 'Alleen letters, cijfers, punt, streepje en liggend streepje');
+
+export const displayNameSchema = z.string().trim().min(1, 'Vul een naam in').max(48, 'Maximaal 48 tekens');
+
+export const passwordSchema = z
+  .string()
+  .min(10, 'Minstens 10 tekens')
+  .max(256, 'Maximaal 256 tekens');
+
+export const setupSchema = z.object({
+  username: usernameSchema,
+  displayName: displayNameSchema,
+  password: passwordSchema,
+});
+export type SetupInput = z.infer<typeof setupSchema>;
+
+export const loginSchema = z.object({
+  username: z.string().trim().min(1, 'Vul je gebruikersnaam in').max(64),
+  password: z.string().min(1, 'Vul je wachtwoord in').max(256),
+  remember: z.boolean().default(true),
+});
+export type LoginInput = z.input<typeof loginSchema>;
+
+export const totpCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{6}$/, 'De code bestaat uit 6 cijfers');
+
+/** Bij inloggen mag ook een herstelcode (xxxxx-xxxxx) gebruikt worden. */
+export const twoFactorLoginSchema = z.object({
+  ticket: z.string().min(16).max(128),
+  code: z.string().trim().min(6, 'Vul de code in').max(16),
+});
+export type TwoFactorLoginInput = z.infer<typeof twoFactorLoginSchema>;
+
+export const changePasswordSchema = z.object({
+  current: z.string().min(1, 'Vul je huidige wachtwoord in').max(256),
+  next: passwordSchema,
+});
+
+export const updateProfileSchema = z.object({
+  displayName: displayNameSchema,
+});
+
+export const enableTwoFactorSchema = z.object({ code: totpCodeSchema });
+
+export const disableTwoFactorSchema = z.object({
+  password: z.string().min(1, 'Vul je wachtwoord in').max(256),
+  code: z.string().trim().min(6, 'Vul de code in').max(16),
+});
+
+export interface PublicUser {
+  id: number;
+  username: string;
+  displayName: string;
+  twoFactorEnabled: boolean;
+}
+
+export interface AuthStatus {
+  /** Er bestaat nog geen account: eerst instellen. */
+  setupRequired: boolean;
+  /** Instellen mag alleen vanaf het thuisnetwerk of Tailscale. */
+  setupAllowed: boolean;
+  user: PublicUser | null;
+}
+
+export type LoginResult =
+  | { status: 'ok'; user: PublicUser }
+  | { status: 'two-factor'; ticket: string };
+
+export interface SessionInfo {
+  id: string;
+  label: string;
+  ip: string;
+  createdAt: number;
+  lastSeenAt: number;
+  current: boolean;
+}
+
+export interface TwoFactorSetup {
+  secret: string;
+  otpauthUrl: string;
+  qrDataUrl: string;
+}
+
+export interface ApiErrorBody {
+  error: string;
+  message: string;
+}
