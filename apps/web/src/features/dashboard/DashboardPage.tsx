@@ -183,7 +183,7 @@ const phases = [
   { n: 6, title: 'Uitbreidingen', text: 'Databases, apps, printer, delen' },
   { n: 7, title: 'Afwerking', text: 'Meldingen, synchronisatie, live zetten' },
 ];
-const CURRENT_PHASE = 2;
+const CURRENT_PHASE = 3;
 const CAPACITY = 6;
 
 function PlanWidget() {

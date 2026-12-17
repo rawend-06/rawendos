@@ -1,4 +1,10 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { join } from 'node:path';
+import { WebSocketServer } from 'ws';
+import { FileManager, FileStream } from './admin/files';
+import { DemoMaintenance, LinuxMaintenance } from './admin/maintenance';
+import { adminRoutes } from './admin/routes';
+import { TerminalManager } from './admin/terminal';
 import { timingSafeEqual } from 'node:crypto';
 import type { Collector } from './collector';
 import { DemoCollector } from './demo/collector';
@@ -13,7 +19,8 @@ import { HostingService } from './hosting/service';
 
 /**
  * RawendOS-agent: draait op de server zelf (niet in Docker). Geeft de API systeemgegevens
- * en voert een vaste lijst hosting-opdrachten uit (Docker, Caddy, sites in de sitesmap).
+ * en voert een vaste lijst opdrachten uit: hosting (Docker, Caddy, sites), bestanden,
+ * terminal en onderhoud.
  * Luistert standaard alleen lokaal en vraagt een geheime sleutel bij elk verzoek.
  */
 
@@ -48,7 +55,18 @@ function send(res: ServerResponse, status: number, body: unknown) {
 const hostingCfg = hostingConfig(mode);
 const runtime = mode === 'linux' ? new DockerRuntime(hostingCfg) : new DemoRuntime();
 const hosting = new HostingService(hostingCfg, runtime);
-const hostRoutes = hostingRoutes(hosting);
+
+// ---------------------------------------------------------------- beheer (fase 3)
+
+const fileRoots = (process.env.RAWENDOS_FILE_ROOTS ?? hostingCfg.homeDir).split(',').map((p) => p.trim()).filter(Boolean);
+const files = new FileManager(fileRoots, join(hostingCfg.dataDir, 'trash'), mode === 'linux' ? 'linux' : 'demo');
+const terminal = new TerminalManager(mode === 'linux' ? 'linux' : 'demo', hostingCfg.homeDir);
+const maintenance =
+  mode === 'linux' ? new LinuxMaintenance(hosting.jobs, runtime, hostingCfg.caddyContainer) : new DemoMaintenance(hosting.jobs, runtime, hostingCfg.caddyContainer);
+const routes = [
+  ...hostingRoutes(hosting),
+  ...adminRoutes({ files, terminal, maintenance, snapshot: () => collector.snapshot(), maxUpload: hostingCfg.maxUpload }),
+];
 
 /** Alleen-lezen systeemgegevens. */
 const readRoutes: Record<string, () => Promise<unknown> | unknown> = {
@@ -70,9 +88,19 @@ const server = createServer(async (req, res) => {
       if (data === null) return send(res, 503, { error: 'not_ready' });
       return send(res, 200, data);
     }
-    const found = match(hostRoutes, method, url.pathname);
+    const found = match(routes, method, url.pathname);
     if (!found) return send(res, 404, { error: 'not_found' });
-    const data = await found.route.handler({ method, url, params: found.params, raw: req, json: () => readJson(req) });
+    const data = await found.route.handler({ method, url, params: found.params, raw: req, json: (limit) => readJson(req, limit) });
+    if (data instanceof FileStream) {
+      res.writeHead(200, {
+        'Content-Type': data.type,
+        'Content-Length': data.size,
+        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(data.name)}`,
+        'Cache-Control': 'no-store',
+      });
+      data.stream.on('error', () => res.destroy());
+      return void data.stream.pipe(res);
+    }
     send(res, 200, data ?? { ok: true });
   } catch (error) {
     if (error instanceof HostingError) return send(res, error.status, { error: error.code, message: error.message });
@@ -83,8 +111,38 @@ const server = createServer(async (req, res) => {
   }
 });
 
+// Terminal: de app verbindt via een WebSocket op /v1/terminal/<id>/ws.
+const sockets = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
+server.on('upgrade', (req, socket, head) => {
+  const m = /^\/v1\/terminal\/([0-9a-f-]{36})\/ws$/.exec(new URL(req.url ?? '/', 'http://agent').pathname);
+  if (!authorized(req) || !m) {
+    socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');
+    return socket.destroy();
+  }
+  sockets.handleUpgrade(req, socket, head, (ws) => {
+    let link: ReturnType<TerminalManager['attach']>;
+    try {
+      link = terminal.attach(m[1]!, (msg) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(msg)));
+    } catch {
+      ws.send(JSON.stringify({ type: 'exit', reason: 'Deze terminal bestaat niet meer.' }));
+      return ws.close();
+    }
+    ws.on('message', (raw) => {
+      try {
+        const msg = JSON.parse(String(raw)) as { type?: string; data?: unknown; cols?: unknown; rows?: unknown };
+        if (msg.type === 'input' && typeof msg.data === 'string') link.input(msg.data);
+        else if (msg.type === 'resize') link.resize(Number(msg.cols), Number(msg.rows));
+      } catch {
+        // ongeldig bericht: negeren
+      }
+    });
+    ws.on('close', () => link.detach());
+  });
+});
+
 await collector.start();
 await hosting.init();
+await files.init();
 if (mode !== 'linux') await seedDemo(hostingCfg);
 if (runtime instanceof DockerRuntime) runtime.startStats();
 server.listen(port, host, () => console.log(`[agent] luistert op http://${host}:${port} (${mode}), sites in ${hostingCfg.sitesDir}`));
@@ -92,6 +150,7 @@ server.listen(port, host, () => console.log(`[agent] luistert op http://${host}:
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
     collector.stop();
+    terminal.closeAll();
     if (runtime instanceof DockerRuntime) runtime.stop();
     server.close(() => process.exit(0));
   });

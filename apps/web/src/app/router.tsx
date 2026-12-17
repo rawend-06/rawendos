@@ -8,12 +8,14 @@ import { authStatusQuery } from '@/features/auth/queries';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { SetupPage } from '@/features/auth/SetupPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { FilesPage } from '@/features/files/FilesPage';
 import { ContainersPage } from '@/features/hosting/ContainersPage';
 import { WebsitesPage } from '@/features/hosting/WebsitesPage';
 import { ComingSoonPage } from '@/features/placeholder/ComingSoonPage';
 import { NotificationsPage } from '@/features/notifications/NotificationsPage';
 import { ServerPage } from '@/features/server/ServerPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
+import { TerminalPage } from '@/features/terminal/TerminalPage';
 import { navItems, type NavItem } from './nav';
 
 interface RouterContext {
@@ -82,7 +84,10 @@ const notificationsRoute = createRoute({ getParentRoute: () => appRoute, path: '
 const websitesRoute = createRoute({ getParentRoute: () => appRoute, path: '/websites', beforeLoad: guard(navItem('websites')), component: WebsitesPage });
 const containersRoute = createRoute({ getParentRoute: () => appRoute, path: '/containers', beforeLoad: guard(navItem('containers')), component: ContainersPage });
 
-const built = new Set(['overview', 'settings', 'server', 'notifications', 'websites', 'containers']);
+const filesRoute = createRoute({ getParentRoute: () => appRoute, path: '/bestanden', beforeLoad: guard(navItem('files')), component: FilesPage });
+const terminalRoute = createRoute({ getParentRoute: () => appRoute, path: '/terminal', beforeLoad: guard(navItem('terminal')), component: TerminalPage });
+
+const built = new Set(['overview', 'settings', 'server', 'notifications', 'websites', 'containers', 'files', 'terminal']);
 
 // Onderdelen uit latere fases krijgen voorlopig een "komt eraan"-pagina.
 const comingSoonRoutes = navItems
@@ -99,7 +104,7 @@ const comingSoonRoutes = navItems
 const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
-  appRoute.addChildren([dashboardRoute, settingsRoute, serverRoute, notificationsRoute, websitesRoute, containersRoute, ...comingSoonRoutes]),
+  appRoute.addChildren([dashboardRoute, settingsRoute, serverRoute, notificationsRoute, websitesRoute, containersRoute, filesRoute, terminalRoute, ...comingSoonRoutes]),
 ]);
 
 export function createAppRouter(queryClient: QueryClient) {

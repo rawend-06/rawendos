@@ -12,6 +12,7 @@ import { useLive } from '@/features/live/live';
 import { cn } from '@/lib/cn';
 import { bits, bytes, celsius, clockTime, percent, rate, shortDateTime } from '@/lib/format';
 import { useDisks, useHistory, useProcesses, useSystemInfo } from './queries';
+import { MaintenanceCard } from './Maintenance';
 import { SourceBadge } from './SourceBadge';
 import { CoresWidget, DisksWidget, NetworkChart, SystemWidget } from './widgets';
 
@@ -290,24 +291,6 @@ function ProcessesCard() {
             {list.length === 0 && <p className="py-6 text-center text-[13px] text-subtle">Geen processen gevonden voor “{query}”.</p>}
           </div>
         )}
-      </CardBody>
-    </Card>
-  );
-}
-
-// ---------------------------------------------------------------- onderhoud
-
-function MaintenanceCard() {
-  return (
-    <Card className="h-full">
-      <CardHeader
-        icon={<Wrench />}
-        title="Onderhoud"
-        description="Updates, opruimen en herstarten"
-        action={<Badge>fase 3</Badge>}
-      />
-      <CardBody className="pt-3 text-[13px] text-muted">
-        Deze knoppen veranderen echt iets aan je server. Ze komen er samen met de terminal, met een extra bevestiging en een logboek van wat er gebeurde.
       </CardBody>
     </Card>
   );

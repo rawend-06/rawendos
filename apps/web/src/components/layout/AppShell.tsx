@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useGlobalShortcuts } from '@/app/shortcuts';
 import { UserContext, useAuthStatus } from '@/features/auth/queries';
 import { LiveProvider } from '@/features/live/live';
+import { ConfirmHost } from '@/features/admin/confirm';
 import { CommandPalette } from './CommandPalette';
 import { MobileNav } from './MobileNav';
 import { ShortcutsDialog } from './ShortcutsDialog';
@@ -59,6 +60,7 @@ function Shell() {
       </div>
       <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onShowShortcuts={() => setHelpOpen(true)} />
       <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
+      <ConfirmHost />
     </div>
   );
 }

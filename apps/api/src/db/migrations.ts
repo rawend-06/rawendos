@@ -94,6 +94,15 @@ const migrations: string[] = [
     PRIMARY KEY (site_id, t)
   );
   `,
+  // 4: fase 3 - voorkeuren per gebruiker (favoriete mappen, snelle commando's, ...)
+  `
+  CREATE TABLE user_prefs (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    key TEXT NOT NULL,
+    value TEXT NOT NULL,
+    PRIMARY KEY (user_id, key)
+  );
+  `,
 ];
 
 export function migrate(sqlite: Database.Database): void {

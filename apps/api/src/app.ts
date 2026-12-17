@@ -4,8 +4,11 @@ import Fastify, { type FastifyError } from 'fastify';
 import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
+import websocket from '@fastify/websocket';
 import fastifyStatic from '@fastify/static';
 import type { ApiErrorBody } from '@rawendos/shared';
+import { adminRoutes } from './admin/routes';
+import { ConfirmStore, confirmRoutes } from './auth/confirm';
 import { registerAuthGuard } from './auth/plugin';
 import { authRoutes } from './auth/routes';
 import { AuthService } from './auth/service';
@@ -45,6 +48,7 @@ export async function buildApp(overrides: Partial<Config> = {}) {
 
   await app.register(cookie);
   await app.register(rateLimit, { global: false });
+  await app.register(websocket, { options: { maxPayload: 1024 * 1024 } });
   await app.register(helmet, {
     contentSecurityPolicy: {
       useDefaults: false,
@@ -84,6 +88,8 @@ export async function buildApp(overrides: Partial<Config> = {}) {
   const authService = new AuthService(db);
   registerAuthGuard(app, authService);
   authRoutes(app, { config, service: authService });
+  const confirm = new ConfirmStore();
+  confirmRoutes(app, { store: confirm, service: authService });
 
   userRoutes(app, authService);
 
@@ -104,6 +110,9 @@ export async function buildApp(overrides: Partial<Config> = {}) {
   const monitor = new UptimeMonitor(siteStore, notifications, () => (isDemo() ? { probe: demoProbe, demo: true } : { probe: httpProbe, demo: false }));
   const hosting = new HostingService(agent, siteStore, monitor, notifications, isDemo);
   hostingRoutes(app, { service: hosting, store: siteStore, monitor });
+
+  // Fase 3: bestanden, terminal, onderhoud en voorkeuren.
+  adminRoutes(app, { agent, confirm, sqlite });
   if (config.env !== 'test') {
     app.addHook('onReady', async () => monitor.start());
     app.addHook('preClose', async () => monitor.stop());
@@ -135,5 +144,5 @@ export async function buildApp(overrides: Partial<Config> = {}) {
     return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
   });
 
-  return { app, config, db, sqlite, notifications, hub, siteStore, monitor, hosting };
+  return { app, config, db, sqlite, notifications, hub, siteStore, monitor, hosting, confirm };
 }

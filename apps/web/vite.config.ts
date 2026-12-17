@@ -51,7 +51,7 @@ export default defineConfig({
     host: true,
     port: 5173,
     proxy: {
-      '/api': { target: API_URL, changeOrigin: false, xfwd: true },
+      '/api': { target: API_URL, changeOrigin: false, xfwd: true, ws: true },
     },
   },
   build: {

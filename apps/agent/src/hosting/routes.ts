@@ -8,11 +8,11 @@ export interface Request {
   url: URL;
   params: string[];
   raw: IncomingMessage;
-  json<T>(): Promise<T>;
+  json<T>(limit?: number): Promise<T>;
 }
 
-type Handler = (req: Request) => Promise<unknown> | unknown;
-interface Route {
+export type Handler = (req: Request) => Promise<unknown> | unknown;
+export interface Route {
   method: string;
   pattern: RegExp;
   handler: Handler;
@@ -83,13 +83,13 @@ export function match(routes: Route[], method: string, path: string) {
   return null;
 }
 
-/** Leest een kleine JSON-body (max. 64 kB). */
-export async function readJson<T>(req: IncomingMessage): Promise<T> {
+/** Leest een JSON-body (standaard max. 64 kB). */
+export async function readJson<T>(req: IncomingMessage, limit = 64 * 1024): Promise<T> {
   let size = 0;
   const chunks: Buffer[] = [];
   for await (const chunk of req as AsyncIterable<Buffer>) {
     size += chunk.length;
-    if (size > 64 * 1024) throw new HostingError('Te groot verzoek.', 413, 'too_large');
+    if (size > limit) throw new HostingError('Te groot verzoek.', 413, 'too_large');
     chunks.push(chunk);
   }
   const text = Buffer.concat(chunks).toString('utf8');

@@ -3,6 +3,17 @@ import type {
   BackupInfo,
   BlockDevice,
   ContainerAction,
+  DirListing,
+  FileContent,
+  FileEntry,
+  FileRoot,
+  FileSearchResult,
+  HealthReport,
+  MaintenanceTask,
+  TerminalSession,
+  TerminalTarget,
+  TrashItem,
+  UpdatesInfo,
   ContainerList,
   Job,
   LogChunk,
@@ -17,6 +28,8 @@ import type {
 import { HttpError } from '../lib/http';
 
 interface RequestOptions {
+  /** Ruwe stroom met dit type (standaard application/zip). */
+  contentType?: string;
   method?: string;
   body?: unknown;
   /** Ruwe upload (zip) die rechtstreeks naar de agent doorstroomt. */
@@ -38,7 +51,7 @@ export class AgentClient {
     const headers: Record<string, string> = { Authorization: `Bearer ${this.token}` };
     let body: RequestInit['body'];
     if (opts.stream) {
-      headers['Content-Type'] = 'application/zip';
+      headers['Content-Type'] = opts.contentType ?? 'application/zip';
       body = opts.stream as unknown as RequestInit['body'];
     } else if (opts.body !== undefined) {
       headers['Content-Type'] = 'application/json';
@@ -94,5 +107,58 @@ export class AgentClient {
   restore = (name: string, id: string, protect: string[]) =>
     this.request<Job>(`/v1/sites/${enc(name)}/backups/${enc(id)}/restore`, { method: 'POST', body: { protected: protect } });
   removeSite = (name: string, purge: boolean) => this.request<Job>(`/v1/sites/${enc(name)}?purge=${purge ? 1 : 0}`, { method: 'DELETE' });
+  // ---------------------------------------------------------------- bestanden
+
+  fileRoots = () => this.get<FileRoot[]>('/v1/files/roots');
+  listDir = (path: string) => this.get<DirListing>(`/v1/files/list?path=${enc(path)}`, 15_000);
+  readFile = (path: string) => this.get<FileContent>(`/v1/files/read?path=${enc(path)}`, 15_000);
+  searchFiles = (path: string, q: string) => this.get<FileSearchResult>(`/v1/files/search?path=${enc(path)}&q=${enc(q)}`, 30_000);
+  writeFile = (body: { path: string; content: string; expectedModifiedAt?: number }) => this.request<FileEntry>('/v1/files/write', { method: 'PUT', body, timeout: 30_000 });
+  createFile = (body: { dir: string; name: string; kind: 'file' | 'dir' }) => this.request<FileEntry>('/v1/files/create', { method: 'POST', body });
+  moveFile = (body: { from: string; to: string }) => this.request<FileEntry>('/v1/files/move', { method: 'POST', body, timeout: 120_000 });
+  chmodFile = (body: { path: string; mode: string }) => this.request<FileEntry>('/v1/files/chmod', { method: 'POST', body });
+  trashFile = (path: string) => this.request<TrashItem>('/v1/files/trash', { method: 'POST', body: { path }, timeout: 120_000 });
+  uploadFile = (dir: string, name: string, stream: Readable) =>
+    this.request<FileEntry>(`/v1/files/upload?dir=${enc(dir)}&name=${enc(name)}`, { method: 'POST', stream, contentType: 'application/octet-stream', timeout: 60 * 60_000 });
+  /** Geeft de ruwe Response terug, zodat de API het bestand kan doorstromen. */
+  async download(path: string) {
+    let res: Response;
+    try {
+      res = await fetch(new URL(`/v1/files/download?path=${enc(path)}`, this.baseUrl), { headers: { Authorization: `Bearer ${this.token}` }, signal: AbortSignal.timeout(60 * 60_000) });
+    } catch {
+      throw new HttpError(503, 'agent_offline', 'De agent op de server antwoordt niet.');
+    }
+    if (!res.ok) {
+      const data = (await res.json().catch(() => null)) as { error?: string; message?: string } | null;
+      throw new HttpError(res.status >= 500 ? 502 : res.status, data?.error ?? 'agent_error', data?.message ?? 'Downloaden mislukt.');
+    }
+    return res;
+  }
+
+  trash = () => this.get<TrashItem[]>('/v1/trash');
+  restoreTrash = (id: string) => this.request<FileEntry>(`/v1/trash/${enc(id)}/restore`, { method: 'POST', timeout: 120_000 });
+  purgeTrash = (id: string) => this.request<{ ok: true }>(`/v1/trash/${enc(id)}`, { method: 'DELETE', timeout: 120_000 });
+  emptyTrash = () => this.request<{ removed: number }>('/v1/trash', { method: 'DELETE', timeout: 300_000 });
+
+  // ---------------------------------------------------------------- terminal
+
+  terminals = () => this.get<TerminalSession[]>('/v1/terminal');
+  openTerminal = (target: TerminalTarget, cols: number, rows: number) => this.request<TerminalSession>('/v1/terminal', { method: 'POST', body: { target, cols, rows } });
+  closeTerminal = (id: string) => this.request<{ ok: true }>(`/v1/terminal/${enc(id)}`, { method: 'DELETE' });
+  /** Adres en sleutel voor de WebSocket naar een terminal. */
+  terminalSocket(id: string) {
+    const url = new URL(`/v1/terminal/${enc(id)}/ws`, this.baseUrl);
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+    return { url: url.toString(), headers: { Authorization: `Bearer ${this.token}` } };
+  }
+
+  // ---------------------------------------------------------------- onderhoud
+
+  health = () => this.get<HealthReport>('/v1/maintenance/health', 45_000);
+  updates = () => this.get<UpdatesInfo>('/v1/maintenance/updates', 45_000);
+  systemLogs = (errorsOnly: boolean, since?: number, tail = 300) =>
+    this.get<LogChunk>(`/v1/maintenance/logs?errors=${errorsOnly ? 1 : 0}&tail=${tail}${since ? `&since=${since}` : ''}`, 20_000);
+  maintenance = (task: MaintenanceTask) => this.request<Job>(`/v1/maintenance/${task}`, { method: 'POST' });
+
   job = (id: string, from = 0) => this.get<Job>(`/v1/jobs/${enc(id)}?from=${from}`);
 }
