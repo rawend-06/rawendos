@@ -25,7 +25,7 @@ export const isAdmin = (req: FastifyRequest) => req.auth?.user.role === 'admin';
  * (websites, containers, terminal, ...) komen hier bij, zodat een vergeten
  * controle in een route nooit een gat wordt.
  */
-export const ADMIN_PREFIXES = ['/api/metrics', '/api/system', '/api/users'];
+export const ADMIN_PREFIXES = ['/api/metrics', '/api/system', '/api/users', '/api/sites', '/api/containers', '/api/projects', '/api/jobs'];
 
 const isAdminPath = (url: string) => {
   const path = url.split('?')[0]!;

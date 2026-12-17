@@ -8,7 +8,7 @@ import { cn } from '@/lib/cn';
  * - Gsm en tablet: één kaart per scherm, opzij vegen, met puntjes eronder.
  * De pagina zelf scrollt dus nooit.
  */
-export function Deck({ children, className, labels }: { children: ReactNode; className?: string; labels?: string[] }) {
+export function Deck({ children, className, labels, focus }: { children: ReactNode; className?: string; labels?: string[]; /** Op gsm naar deze kaart schuiven telkens `focus.key` verandert. */ focus?: { index: number; key: number } }) {
   const wide = useMediaQuery('(min-width: 1024px)');
   const items = Children.toArray(children).filter(Boolean);
   const track = useRef<HTMLDivElement>(null);
@@ -21,6 +21,11 @@ export function Deck({ children, className, labels }: { children: ReactNode; cla
     el.addEventListener('scroll', onScroll, { passive: true });
     return () => el.removeEventListener('scroll', onScroll);
   }, [wide]);
+
+  useEffect(() => {
+    if (!focus || wide || !focus.key) return;
+    track.current?.scrollTo({ left: focus.index * track.current.clientWidth, behavior: 'smooth' });
+  }, [focus?.key, focus?.index, wide]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (wide) return <div className={cn('grid min-h-0 flex-1 gap-3', className)}>{items}</div>;
 

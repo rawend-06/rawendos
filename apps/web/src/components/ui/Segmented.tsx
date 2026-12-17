@@ -1,0 +1,24 @@
+import { cn } from '@/lib/cn';
+
+/** Knoppenrij om tussen een paar keuzes te wisselen. */
+export function Segmented<T extends string>({ label, value, onChange, options, small }: { label: string; value: T; onChange: (v: T) => void; options: { id: T; label: string }[]; small?: boolean }) {
+  return (
+    <div className="inline-flex max-w-full overflow-x-auto rounded-full bg-sunken p-1 [scrollbar-width:none]" role="tablist" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.id}
+          role="tab"
+          aria-selected={value === o.id}
+          onClick={() => onChange(o.id)}
+          className={cn(
+            'shrink-0 rounded-full font-medium whitespace-nowrap transition-colors',
+            small ? 'h-7 px-3 text-[12.5px]' : 'h-8 px-4 text-[13px]',
+            value === o.id ? 'bg-brand text-white shadow-[0_6px_14px_-8px_var(--accent)]' : 'text-muted hover:text-fg',
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}

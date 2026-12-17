@@ -17,3 +17,6 @@ data/
 
 .DS_Store
 Thumbs.db
+
+# Demo-bestanden van de agent (sites, backups)
+apps/agent/.demo/

@@ -12,6 +12,10 @@ import { AuthService } from './auth/service';
 import { loadConfig, type Config } from './config';
 import { openDatabase } from './db/client';
 import { HttpError } from './lib/http';
+import { hostingRoutes } from './hosting/routes';
+import { demoProbe, httpProbe, UptimeMonitor } from './hosting/monitor';
+import { HostingService } from './hosting/service';
+import { SiteStore } from './hosting/store';
 import { layoutRoutes } from './layout/routes';
 import { AgentClient } from './metrics/agent-client';
 import { MetricsHub } from './metrics/hub';
@@ -94,6 +98,17 @@ export async function buildApp(overrides: Partial<Config> = {}) {
   notificationRoutes(app, notifications);
   layoutRoutes(app, sqlite);
 
+  // Fase 2: websites, containers en bereikbaarheid.
+  const isDemo = () => hub?.current().status.source === 'demo';
+  const siteStore = new SiteStore(sqlite);
+  const monitor = new UptimeMonitor(siteStore, notifications, () => (isDemo() ? { probe: demoProbe, demo: true } : { probe: httpProbe, demo: false }));
+  const hosting = new HostingService(agent, siteStore, monitor, notifications, isDemo);
+  hostingRoutes(app, { service: hosting, store: siteStore, monitor });
+  if (config.env !== 'test') {
+    app.addHook('onReady', async () => monitor.start());
+    app.addHook('preClose', async () => monitor.stop());
+  }
+
   app.get('/api/health', { config: { public: true } }, async () => ({ ok: true }));
 
   // In productie serveert de API ook de gebouwde frontend (één poort achter Caddy).
@@ -120,5 +135,5 @@ export async function buildApp(overrides: Partial<Config> = {}) {
     return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
   });
 
-  return { app, config, db, sqlite, notifications, hub };
+  return { app, config, db, sqlite, notifications, hub, siteStore, monitor, hosting };
 }

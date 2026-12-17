@@ -291,6 +291,8 @@ export const navGroups: NavGroup[] = [
         description: 'Verbruik en kostprijs, per dag tot per jaar.',
         features: ['Verbruik en kosten', 'Grootste verbruikers', 'Shelly en Tasmota', 'Bespaartips'],
       },
+      // Bewust zonder `admin`: elke gebruiker mag afdrukken (eigen wachtrij en geschiedenis).
+      // Printer instellen en de printerdienst herstarten blijft alleen voor de beheerder (fase 6).
       {
         id: 'printer',
         tone: 'blue',

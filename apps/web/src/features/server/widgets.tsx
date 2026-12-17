@@ -1,11 +1,12 @@
 import { Link } from '@tanstack/react-router';
 import { ArrowDown, ArrowRight, ArrowUp, Cpu, HardDrive, Info, Network, Server } from 'lucide-react';
-import type { FilesystemUsage, HistoryPoint } from '@rawendos/shared';
+import type { FilesystemUsage, HistoryPoint, SiteStatus } from '@rawendos/shared';
 import { BarMeter, levelLabel, levelOf, RingMeter, type Level } from '@/components/charts/Meter';
 import { Sparkline } from '@/components/charts/Sparkline';
 import { TimeChart } from '@/components/charts/TimeChart';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { OrbitScene, type OrbitNode } from '@/components/visual/OrbitScene';
+import { useContainers, useSites } from '@/features/hosting/queries';
 import { useLive } from '@/features/live/live';
 import { cn } from '@/lib/cn';
 import { toneClass, type Tone } from '@/components/ui/Tile';
@@ -13,15 +14,28 @@ import { bits, bytes, celsius, clockTime, decimal, duration, percent } from '@/l
 import { useSystemInfo } from './queries';
 import { SourceBadge } from './SourceBadge';
 
-/** Plaatsen rond de server waar vanaf fase 2 je echte websites komen. */
-const siteSlots: OrbitNode[] = [
+/** Lege plaatsen rond de server zolang er nog geen websites zijn. */
+const emptySlots: OrbitNode[] = [
   { id: 'w1', angle: -30, ring: 1, label: 'Website', tone: 'muted' },
   { id: 'w2', angle: 90, ring: 1, label: 'Website', tone: 'muted' },
   { id: 'w3', angle: 210, ring: 1, label: 'Website', tone: 'muted' },
-  { id: 'c1', angle: 30, ring: 2, tone: 'muted' },
-  { id: 'c2', angle: 150, ring: 2, tone: 'muted' },
-  { id: 'c3', angle: 270, ring: 2, tone: 'muted' },
 ];
+
+const siteTone: Record<SiteStatus, OrbitNode['tone']> = { online: 'success', offline: 'danger', maintenance: 'warning', stopped: 'muted', 'no-domain': 'accent', unknown: 'accent' };
+
+/** Je websites op de binnenste baan (met naam), draaiende containers als stipjes op de buitenste. */
+function useOrbitNodes(): OrbitNode[] {
+  const sites = useSites();
+  const containers = useContainers();
+  const list = sites.data ?? [];
+  const named = list.slice(0, 5);
+  const nodes: OrbitNode[] = named.length
+    ? named.map((s, i) => ({ id: `s-${s.name}`, angle: -30 + (360 / named.length) * i, ring: 1, label: s.name, tone: siteTone[s.status] }))
+    : emptySlots;
+  const running = (containers.data?.containers ?? []).filter((c) => c.state === 'running').slice(0, 10);
+  running.forEach((c, i) => nodes.push({ id: `c-${c.id}`, angle: 15 + (360 / running.length) * i, ring: 2, tone: 'accent' }));
+  return nodes;
+}
 
 export const rootFilesystem = (list: FilesystemUsage[]) => list.find((f) => f.mount === '/') ?? list[0] ?? null;
 const pct = (used: number, size: number) => (size > 0 ? (used / size) * 100 : 0);
@@ -45,6 +59,7 @@ export function ServerWidget() {
   const fsPct = fs ? pct(fs.used, fs.size) : null;
   const recent = points.slice(-40);
   const online = !!status?.online;
+  const orbit = useOrbitNodes();
 
   const meters: { key: string; label: string; tone: Tone; value: number | null; level: Level; display: string; sub: string; trend: number[]; max?: number }[] = [
     {
@@ -111,7 +126,7 @@ export function ServerWidget() {
         {/* de kern: zo groot als de hoogte toelaat */}
         <div className="mx-auto hidden aspect-square h-full max-h-[300px] min-h-0 sm:block">
           <OrbitScene
-            nodes={siteSlots}
+            nodes={orbit}
             center={
               <div className="px-2 text-center">
                 <span className={cn('mx-auto mb-1 block size-2 rounded-full', online ? 'bg-success shadow-[0_0_10px_var(--success)]' : 'bg-danger')} />

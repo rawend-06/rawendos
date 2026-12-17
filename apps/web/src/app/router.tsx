@@ -8,6 +8,8 @@ import { authStatusQuery } from '@/features/auth/queries';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { SetupPage } from '@/features/auth/SetupPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
+import { ContainersPage } from '@/features/hosting/ContainersPage';
+import { WebsitesPage } from '@/features/hosting/WebsitesPage';
 import { ComingSoonPage } from '@/features/placeholder/ComingSoonPage';
 import { NotificationsPage } from '@/features/notifications/NotificationsPage';
 import { ServerPage } from '@/features/server/ServerPage';
@@ -77,8 +79,10 @@ const dashboardRoute = createRoute({ getParentRoute: () => appRoute, path: '/', 
 const settingsRoute = createRoute({ getParentRoute: () => appRoute, path: '/instellingen', component: SettingsPage });
 const serverRoute = createRoute({ getParentRoute: () => appRoute, path: '/server', beforeLoad: guard(navItem('server')), component: ServerPage });
 const notificationsRoute = createRoute({ getParentRoute: () => appRoute, path: '/meldingen', component: NotificationsPage });
+const websitesRoute = createRoute({ getParentRoute: () => appRoute, path: '/websites', beforeLoad: guard(navItem('websites')), component: WebsitesPage });
+const containersRoute = createRoute({ getParentRoute: () => appRoute, path: '/containers', beforeLoad: guard(navItem('containers')), component: ContainersPage });
 
-const built = new Set(['overview', 'settings', 'server', 'notifications']);
+const built = new Set(['overview', 'settings', 'server', 'notifications', 'websites', 'containers']);
 
 // Onderdelen uit latere fases krijgen voorlopig een "komt eraan"-pagina.
 const comingSoonRoutes = navItems
@@ -95,7 +99,7 @@ const comingSoonRoutes = navItems
 const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
-  appRoute.addChildren([dashboardRoute, settingsRoute, serverRoute, notificationsRoute, ...comingSoonRoutes]),
+  appRoute.addChildren([dashboardRoute, settingsRoute, serverRoute, notificationsRoute, websitesRoute, containersRoute, ...comingSoonRoutes]),
 ]);
 
 export function createAppRouter(queryClient: QueryClient) {

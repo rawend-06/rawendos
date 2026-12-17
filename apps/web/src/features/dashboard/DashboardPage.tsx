@@ -12,6 +12,7 @@ import { Tile } from '@/components/ui/Tile';
 import { useUser } from '@/features/auth/queries';
 import { NotificationList } from '@/features/notifications/NotificationList';
 import { useNotifications } from '@/features/notifications/queries';
+import { ContainersWidget, WebsitesWidget } from '@/features/hosting/widgets';
 import { CoresWidget, DisksWidget, NetworkWidget, ServerWidget, SystemWidget } from '@/features/server/widgets';
 import { cn } from '@/lib/cn';
 import { greeting, longDate } from '@/lib/format';
@@ -25,10 +26,12 @@ interface Widget extends WidgetDef {
 
 const widgets: Widget[] = [
   { id: 'server', admin: true, title: 'Je server', description: 'Live kern met processor, geheugen, temperatuur en opslag', defaultSize: 'wide', render: () => <ServerWidget /> },
+  { id: 'websites', admin: true, title: 'Websites', description: 'Je sites en of ze online zijn', defaultSize: 'normal', render: () => <WebsitesWidget /> },
+  { id: 'containers', admin: true, title: 'Containers', description: 'Wat er in Docker draait', defaultSize: 'normal', defaultVisible: false, render: () => <ContainersWidget /> },
   { id: 'quick', title: 'Snel doen', description: 'Acties en snelkoppelingen', defaultSize: 'normal', render: () => <QuickWidget /> },
   { id: 'notifications', title: 'Meldingen', description: 'Je laatste meldingen', defaultSize: 'normal', render: () => <NotificationsWidget /> },
   { id: 'network', admin: true, title: 'Netwerk live', description: 'Verkeer binnen en buiten', defaultSize: 'normal', render: () => <NetworkWidget /> },
-  { id: 'disks', admin: true, title: 'Opslag', description: 'Ruimte op je schijven', defaultSize: 'normal', render: () => <DisksWidget /> },
+  { id: 'disks', admin: true, title: 'Opslag', description: 'Ruimte op je schijven', defaultSize: 'normal', defaultVisible: false, render: () => <DisksWidget /> },
   { id: 'system', admin: true, title: 'Systeem', description: 'Wat er in je server zit', defaultSize: 'normal', defaultVisible: false, render: () => <SystemWidget /> },
   { id: 'cores', admin: true, title: 'Per kern', description: 'Elke processorkern apart', defaultSize: 'normal', defaultVisible: false, render: () => <CoresWidget /> },
   { id: 'plan', title: 'Bouwplan', description: 'Wat er klaar is en wat er komt', defaultSize: 'normal', defaultVisible: false, render: () => <PlanWidget /> },
@@ -180,7 +183,7 @@ const phases = [
   { n: 6, title: 'Uitbreidingen', text: 'Databases, apps, printer, delen' },
   { n: 7, title: 'Afwerking', text: 'Meldingen, synchronisatie, live zetten' },
 ];
-const CURRENT_PHASE = 1;
+const CURRENT_PHASE = 2;
 const CAPACITY = 6;
 
 function PlanWidget() {
