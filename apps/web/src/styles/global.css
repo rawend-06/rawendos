@@ -165,6 +165,12 @@
 }
 
 /* Het grote inhoudspaneel: dunne glaslaag zonder eigen waas, zodat de kaarten erin echt glas zijn. */
+/* Ingezonken vlak binnen een kaart of venster (groepjes velden). */
+@utility glass-inset {
+  background: var(--surface-sunken);
+  border: 1px solid var(--line);
+}
+
 @utility panel {
   background:
     linear-gradient(160deg, rgb(255 255 255 / 0.14) 0%, transparent 40%),
@@ -394,4 +400,98 @@
   to {
     background-position: -200% 0;
   }
+}
+
+/* ---------------------------------------------------------------- notities */
+
+.note-editor {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--fg);
+  padding-bottom: 2rem;
+}
+.note-editor > * + * {
+  margin-top: 0.5em;
+}
+.note-editor h1 {
+  font-size: 1.45em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin-top: 0.8em;
+}
+.note-editor h2 {
+  font-size: 1.2em;
+  font-weight: 650;
+  margin-top: 0.7em;
+}
+.note-editor h3 {
+  font-weight: 650;
+}
+.note-editor ul,
+.note-editor ol {
+  padding-left: 1.4em;
+}
+.note-editor ul {
+  list-style: disc;
+}
+.note-editor ol {
+  list-style: decimal;
+}
+.note-editor li > p {
+  margin: 0;
+}
+.note-editor a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.note-editor code {
+  background: var(--surface-sunken);
+  border-radius: 6px;
+  padding: 0.1em 0.35em;
+  font-size: 0.9em;
+}
+.note-editor pre {
+  background: var(--surface-sunken);
+  border-radius: 12px;
+  padding: 0.8em 1em;
+  overflow-x: auto;
+}
+.note-editor blockquote {
+  border-left: 3px solid var(--line-strong);
+  padding-left: 0.9em;
+  color: var(--fg-muted);
+}
+.note-editor ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0.15em;
+}
+.note-editor ul[data-type='taskList'] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55em;
+}
+.note-editor ul[data-type='taskList'] li > label {
+  flex: none;
+  margin-top: 0.22em;
+}
+.note-editor ul[data-type='taskList'] li > div {
+  flex: 1;
+  min-width: 0;
+}
+.note-editor ul[data-type='taskList'] li[data-checked='true'] > div {
+  color: var(--fg-subtle);
+  text-decoration: line-through;
+}
+.note-editor ul[data-type='taskList'] input[type='checkbox'] {
+  width: 1.05em;
+  height: 1.05em;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.note-editor p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--fg-subtle);
+  float: left;
+  height: 0;
+  pointer-events: none;
 }

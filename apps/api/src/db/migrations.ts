@@ -103,6 +103,192 @@ const migrations: string[] = [
     PRIMARY KEY (user_id, key)
   );
   `,
+  // 5: fase 4 - persoonlijke hub. Datums staan als klokwaarde ("2026-12-17T09:30"), zie shared/time.ts.
+  `
+  CREATE TABLE calendars (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    color TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'local',
+    url TEXT,
+    last_sync_at INTEGER,
+    sync_error TEXT,
+    share_token TEXT UNIQUE,
+    share_mode TEXT,
+    visible INTEGER NOT NULL DEFAULT 1,
+    sort INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE events (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    calendar_id INTEGER NOT NULL REFERENCES calendars(id) ON DELETE CASCADE,
+    uid TEXT NOT NULL,
+    title TEXT NOT NULL,
+    all_day INTEGER NOT NULL,
+    start TEXT NOT NULL,
+    end TEXT NOT NULL,
+    location TEXT NOT NULL DEFAULT '',
+    travel_minutes INTEGER,
+    reminders TEXT NOT NULL DEFAULT '[]',
+    bring TEXT NOT NULL DEFAULT '[]',
+    notes TEXT NOT NULL DEFAULT '',
+    url TEXT NOT NULL DEFAULT '',
+    attendees TEXT NOT NULL DEFAULT '[]',
+    labels TEXT NOT NULL DEFAULT '[]',
+    color TEXT,
+    status TEXT NOT NULL DEFAULT 'confirmed',
+    busy INTEGER NOT NULL DEFAULT 1,
+    rrule TEXT,
+    exdates TEXT NOT NULL DEFAULT '[]',
+    parent_id TEXT REFERENCES events(id) ON DELETE CASCADE,
+    original_start TEXT,
+    kind TEXT NOT NULL DEFAULT 'event',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    deleted_at INTEGER
+  );
+  CREATE INDEX events_user_start ON events(user_id, start);
+  CREATE INDEX events_calendar ON events(calendar_id);
+  CREATE INDEX events_parent ON events(parent_id);
+  CREATE TABLE task_lists (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    color TEXT NOT NULL,
+    sort INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE tasks (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    list_id INTEGER REFERENCES task_lists(id) ON DELETE CASCADE,
+    parent_id TEXT REFERENCES tasks(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    due_date TEXT,
+    due_time TEXT,
+    repeat TEXT,
+    remind_at TEXT,
+    reminded INTEGER NOT NULL DEFAULT 0,
+    important INTEGER NOT NULL DEFAULT 0,
+    priority INTEGER NOT NULL DEFAULT 0,
+    labels TEXT NOT NULL DEFAULT '[]',
+    done_at INTEGER,
+    sort REAL NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    deleted_at INTEGER
+  );
+  CREATE INDEX tasks_user ON tasks(user_id, done_at);
+  CREATE TABLE note_folders (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    sort INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE notes (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    folder_id INTEGER REFERENCES note_folders(id) ON DELETE SET NULL,
+    title TEXT NOT NULL DEFAULT '',
+    content TEXT NOT NULL DEFAULT '',
+    color TEXT,
+    pinned INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    deleted_at INTEGER
+  );
+  CREATE TABLE countdowns (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    date TEXT NOT NULL,
+    time TEXT,
+    color TEXT NOT NULL,
+    emoji TEXT NOT NULL DEFAULT '',
+    show_on_dashboard INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL,
+    deleted_at INTEGER
+  );
+  CREATE TABLE expense_categories (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    color TEXT NOT NULL,
+    budget INTEGER,
+    sort INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE fixed_expenses (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    category_id INTEGER REFERENCES expense_categories(id) ON DELETE SET NULL,
+    amount INTEGER NOT NULL,
+    description TEXT NOT NULL,
+    day INTEGER NOT NULL,
+    start_month TEXT NOT NULL,
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE expenses (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    category_id INTEGER REFERENCES expense_categories(id) ON DELETE SET NULL,
+    amount INTEGER NOT NULL,
+    date TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    fixed_id TEXT REFERENCES fixed_expenses(id) ON DELETE SET NULL,
+    created_at INTEGER NOT NULL,
+    deleted_at INTEGER
+  );
+  CREATE INDEX expenses_user_date ON expenses(user_id, date);
+  CREATE UNIQUE INDEX expenses_fixed_month ON expenses(fixed_id, substr(date, 1, 7)) WHERE fixed_id IS NOT NULL;
+  CREATE TABLE savings_pots (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    icon TEXT NOT NULL,
+    color TEXT NOT NULL,
+    goal INTEGER,
+    sort INTEGER NOT NULL DEFAULT 0
+  );
+  CREATE TABLE savings_moves (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    pot_id INTEGER NOT NULL REFERENCES savings_pots(id) ON DELETE CASCADE,
+    amount INTEGER NOT NULL,
+    date TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    transfer_id TEXT,
+    created_at INTEGER NOT NULL,
+    deleted_at INTEGER
+  );
+  CREATE INDEX savings_moves_pot ON savings_moves(pot_id, date);
+  CREATE TABLE day_items (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    date TEXT NOT NULL,
+    items TEXT NOT NULL,
+    PRIMARY KEY (user_id, date)
+  );
+  CREATE TABLE clips (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    text TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE reminder_log (
+    key TEXT PRIMARY KEY,
+    at INTEGER NOT NULL
+  );
+  CREATE TABLE geocache (
+    query TEXT PRIMARY KEY,
+    lat REAL,
+    lon REAL,
+    label TEXT,
+    at INTEGER NOT NULL
+  );
+  `,
 ];
 
 export function migrate(sqlite: Database.Database): void {

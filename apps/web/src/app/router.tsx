@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { createRootRouteWithContext, createRoute, createRouter, Outlet, redirect, Link, useRouter } from '@tanstack/react-router';
+import { createRootRouteWithContext, createRoute, createRouter, lazyRouteComponent, Outlet, redirect, Link, useRouter } from '@tanstack/react-router';
 import { LogoMark } from '@/components/brand/LogoMark';
 import { AppShell } from '@/components/layout/AppShell';
 import { ApiError, errorMessage } from '@/lib/api';
@@ -16,6 +16,7 @@ import { NotificationsPage } from '@/features/notifications/NotificationsPage';
 import { ServerPage } from '@/features/server/ServerPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { TerminalPage } from '@/features/terminal/TerminalPage';
+import { agendaViews, type AgendaView } from '@rawendos/shared';
 import { navItems, type NavItem } from './nav';
 
 interface RouterContext {
@@ -87,7 +88,36 @@ const containersRoute = createRoute({ getParentRoute: () => appRoute, path: '/co
 const filesRoute = createRoute({ getParentRoute: () => appRoute, path: '/bestanden', beforeLoad: guard(navItem('files')), component: FilesPage });
 const terminalRoute = createRoute({ getParentRoute: () => appRoute, path: '/terminal', beforeLoad: guard(navItem('terminal')), component: TerminalPage });
 
-const built = new Set(['overview', 'settings', 'server', 'notifications', 'websites', 'containers', 'files', 'terminal']);
+// Fase 4: persoonlijke hub; elke pagina wordt pas geladen als je ze opent.
+const AgendaPage = lazyRouteComponent(() => import('@/features/agenda/AgendaPage'), 'AgendaPage');
+const TomorrowPage = lazyRouteComponent(() => import('@/features/tomorrow/TomorrowPage'), 'TomorrowPage');
+const TasksPage = lazyRouteComponent(() => import('@/features/tasks/TasksPage'), 'TasksPage');
+const NotesPage = lazyRouteComponent(() => import('@/features/notes/NotesPage'), 'NotesPage');
+const CountdownsPage = lazyRouteComponent(() => import('@/features/countdowns/CountdownsPage'), 'CountdownsPage');
+const ExpensesPage = lazyRouteComponent(() => import('@/features/expenses/ExpensesPage'), 'ExpensesPage');
+// `?date=2027-01-05&view=day` springt in de agenda naar een dag.
+const agendaRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/agenda',
+  validateSearch: (s: Record<string, unknown>): { date?: string; view?: AgendaView } => ({
+    date: typeof s.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.date) ? s.date : undefined,
+    view: agendaViews.includes(s.view as AgendaView) ? (s.view as AgendaView) : undefined,
+  }),
+  component: AgendaPage,
+});
+const tomorrowRoute = createRoute({ getParentRoute: () => appRoute, path: '/morgen', component: TomorrowPage });
+const openSearch = (s: Record<string, unknown>): { open?: string } => ({ open: typeof s.open === 'string' && /^[\w-]{1,64}$/.test(s.open) ? s.open : undefined });
+const tasksRoute = createRoute({ getParentRoute: () => appRoute, path: '/taken', validateSearch: openSearch, component: TasksPage });
+const notesRoute = createRoute({ getParentRoute: () => appRoute, path: '/notities', validateSearch: openSearch, component: NotesPage });
+const countdownsRoute = createRoute({ getParentRoute: () => appRoute, path: '/aftellen', component: CountdownsPage });
+const expensesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/uitgaven',
+  validateSearch: (s: Record<string, unknown>): { month?: string } => ({ month: typeof s.month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(s.month) ? s.month : undefined }),
+  component: ExpensesPage,
+});
+
+const built = new Set(['overview', 'settings', 'server', 'notifications', 'websites', 'containers', 'files', 'terminal', 'agenda', 'tomorrow', 'tasks', 'notes', 'countdowns', 'expenses']);
 
 // Onderdelen uit latere fases krijgen voorlopig een "komt eraan"-pagina.
 const comingSoonRoutes = navItems
@@ -104,7 +134,7 @@ const comingSoonRoutes = navItems
 const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
-  appRoute.addChildren([dashboardRoute, settingsRoute, serverRoute, notificationsRoute, websitesRoute, containersRoute, filesRoute, terminalRoute, ...comingSoonRoutes]),
+  appRoute.addChildren([dashboardRoute, settingsRoute, serverRoute, notificationsRoute, websitesRoute, containersRoute, filesRoute, terminalRoute, agendaRoute, tomorrowRoute, tasksRoute, notesRoute, countdownsRoute, expensesRoute, ...comingSoonRoutes]),
 ]);
 
 export function createAppRouter(queryClient: QueryClient) {

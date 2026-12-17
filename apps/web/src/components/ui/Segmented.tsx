@@ -6,6 +6,7 @@ export function Segmented<T extends string>({ label, value, onChange, options, s
     <div className="inline-flex max-w-full overflow-x-auto rounded-full bg-sunken p-1 [scrollbar-width:none]" role="tablist" aria-label={label}>
       {options.map((o) => (
         <button
+          type="button"
           key={o.id}
           role="tab"
           aria-selected={value === o.id}

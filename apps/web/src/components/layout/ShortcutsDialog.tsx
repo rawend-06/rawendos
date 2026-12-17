@@ -13,6 +13,8 @@ export function ShortcutsDialog({ open, onOpenChange }: { open: boolean; onOpenC
           <h4 className="mb-2 text-[11px] font-semibold tracking-wider text-subtle uppercase">Algemeen</h4>
           <Row label="Alles doorzoeken" keys={[mod, 'K']} />
           <Row label="Zoeken" keys={['/']} />
+          <Row label="Snel toevoegen" keys={['+']} />
+          <Row label="Laatste actie ongedaan maken" keys={[mod, 'Z']} />
           <Row label="Dit overzicht" keys={['?']} />
         </section>
         <section>

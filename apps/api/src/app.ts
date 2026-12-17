@@ -24,6 +24,8 @@ import { AgentClient } from './metrics/agent-client';
 import { MetricsHub } from './metrics/hub';
 import { metricsRoutes } from './metrics/routes';
 import { notificationRoutes } from './notifications/routes';
+import { personalRoutes } from './personal/routes';
+import { PersonalService } from './personal/service';
 import { NotificationService } from './notifications/service';
 import { userRoutes } from './users/routes';
 
@@ -57,6 +59,8 @@ export async function buildApp(overrides: Partial<Config> = {}) {
         scriptSrc: ["'self'"],
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", 'data:', 'blob:'],
+        // Kaartje bij een afspraak met een locatie.
+        frameSrc: ["'self'", 'https://www.openstreetmap.org'],
         fontSrc: ["'self'", 'data:'],
         connectSrc: ["'self'"],
         workerSrc: ["'self'"],
@@ -118,6 +122,15 @@ export async function buildApp(overrides: Partial<Config> = {}) {
     app.addHook('preClose', async () => monitor.stop());
   }
 
+  // Fase 4: persoonlijke hub (agenda, taken, notities, aftellen, uitgaven).
+  const personal = new PersonalService(sqlite, notifications, config.timeZone);
+  personalRoutes(app, { personal, sites: siteStore });
+  if (config.env !== 'test') {
+    const admins = () => new Set(authService.adminIds());
+    app.addHook('onReady', async () => personal.start((id) => admins().has(id)));
+    app.addHook('preClose', async () => personal.stop());
+  }
+
   app.get('/api/health', { config: { public: true } }, async () => ({ ok: true }));
 
   // In productie serveert de API ook de gebouwde frontend (één poort achter Caddy).
@@ -144,5 +157,5 @@ export async function buildApp(overrides: Partial<Config> = {}) {
     return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
   });
 
-  return { app, config, db, sqlite, notifications, hub, siteStore, monitor, hosting, confirm };
+  return { app, config, db, sqlite, notifications, hub, siteStore, monitor, hosting, confirm, personal };
 }

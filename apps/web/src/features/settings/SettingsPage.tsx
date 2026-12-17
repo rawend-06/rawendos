@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/layout/PageHeader';
 import { cn } from '@/lib/cn';
 import { AccountSection } from './AccountSection';
 import { AppearanceSection } from './AppearanceSection';
+import { PersonalSection } from './PersonalSection';
 import { SecuritySection } from './SecuritySection';
 import { UsersSection } from './UsersSection';
 import { useUser } from '@/features/auth/queries';
@@ -12,6 +13,7 @@ const allTabs = [
   { id: 'account', label: 'Account' },
   { id: 'security', label: 'Beveiliging' },
   { id: 'users', label: 'Gebruikers', admin: true },
+  { id: 'personal', label: 'Agenda en dag' },
   { id: 'appearance', label: 'Weergave en app' },
 ] as const;
 type TabId = (typeof allTabs)[number]['id'];
@@ -23,7 +25,7 @@ export function SettingsPage() {
 
   return (
     <>
-      <PageHeader title="Instellingen" description={role === 'admin' ? 'Je account, beveiliging, gebruikers en thema.' : 'Je account, beveiliging, ingelogde toestellen en thema.'} />
+      <PageHeader title="Instellingen" description={role === 'admin' ? 'Je account, beveiliging, gebruikers, agenda en thema.' : 'Je account, beveiliging, toestellen, agenda en thema.'} />
       <div className="mb-3 inline-flex max-w-full shrink-0 self-start overflow-x-auto rounded-full bg-sunken p-1 [scrollbar-width:none]" role="tablist" aria-label="Instellingen">
         {tabs.map((t) => (
           <button
@@ -52,6 +54,7 @@ export function SettingsPage() {
         {tab === 'account' && <AccountSection />}
         {tab === 'security' && <SecuritySection />}
         {tab === 'users' && role === 'admin' && <UsersSection />}
+        {tab === 'personal' && <PersonalSection />}
         {tab === 'appearance' && <AppearanceSection />}
       </motion.div>
     </>

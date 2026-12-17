@@ -5,6 +5,8 @@ import { useGlobalShortcuts } from '@/app/shortcuts';
 import { UserContext, useAuthStatus } from '@/features/auth/queries';
 import { LiveProvider } from '@/features/live/live';
 import { ConfirmHost } from '@/features/admin/confirm';
+import { ScopeHost } from '@/features/agenda/scope';
+import { useUndoShortcut } from '@/features/personal/undo';
 import { CommandPalette } from './CommandPalette';
 import { MobileNav } from './MobileNav';
 import { ShortcutsDialog } from './ShortcutsDialog';
@@ -29,9 +31,15 @@ export function AppShell() {
 function Shell() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteMode, setPaletteMode] = useState<'search' | 'add'>('search');
+  const openPalette = (mode: 'search' | 'add') => {
+    setPaletteMode(mode);
+    setPaletteOpen(true);
+  };
   const [helpOpen, setHelpOpen] = useState(false);
 
-  useGlobalShortcuts({ openPalette: () => setPaletteOpen(true), openHelp: () => setHelpOpen(true) });
+  useUndoShortcut();
+  useGlobalShortcuts({ openPalette: () => openPalette('search'), openAdd: () => openPalette('add'), openHelp: () => setHelpOpen(true) });
 
   return (
     // Eén vast scherm: niets op de pagina zelf scrollt.
@@ -44,7 +52,7 @@ function Shell() {
       </a>
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col gap-2 sm:gap-3">
-        <Topbar onSearch={() => setPaletteOpen(true)} onShortcuts={() => setHelpOpen(true)} />
+        <Topbar onSearch={() => openPalette('search')} onAdd={() => openPalette('add')} onShortcuts={() => setHelpOpen(true)} />
         <main id="inhoud" className="panel flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[24px] sm:rounded-[28px]">
           <motion.div
             key={pathname}
@@ -58,9 +66,10 @@ function Shell() {
         </main>
         <MobileNav />
       </div>
-      <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onShowShortcuts={() => setHelpOpen(true)} />
+      <CommandPalette open={paletteOpen} mode={paletteMode} onOpenChange={setPaletteOpen} onShowShortcuts={() => setHelpOpen(true)} />
       <ShortcutsDialog open={helpOpen} onOpenChange={setHelpOpen} />
       <ConfirmHost />
+      <ScopeHost />
     </div>
   );
 }

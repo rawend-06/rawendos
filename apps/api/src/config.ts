@@ -14,6 +14,8 @@ export interface Config {
   /** Adres van de RawendOS-agent op de server; null = geen agent (bv. in tests). */
   agentUrl: string | null;
   agentToken: string;
+  /** Tijdzone van de gebruiker(s): voor herinneringen, het avondoverzicht en .ics-bestanden. */
+  timeZone: string;
 }
 
 function parseTrustProxy(value: string | undefined): Config['trustProxy'] {
@@ -37,6 +39,7 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     cookieSecure: process.env.RAWENDOS_COOKIE_SECURE ? process.env.RAWENDOS_COOKIE_SECURE === 'true' : production,
     agentUrl: env === 'test' ? null : (process.env.RAWENDOS_AGENT_URL ?? 'http://127.0.0.1:4100'),
     agentToken: process.env.RAWENDOS_AGENT_TOKEN ?? (production ? '' : 'dev-agent-token'),
+    timeZone: process.env.RAWENDOS_TZ ?? 'Europe/Brussels',
     ...overrides,
   };
 }

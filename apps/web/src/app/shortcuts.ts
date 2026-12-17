@@ -12,9 +12,10 @@ function isTyping(target: EventTarget | null) {
  * Sneltoetsen op de laptop:
  *  Ctrl/⌘+K of /  → zoeken
  *  g + letter     → naar een pagina
+ *  +              → snel iets toevoegen
  *  ?              → overzicht van alle sneltoetsen
  */
-export function useGlobalShortcuts(handlers: { openPalette: () => void; openHelp: () => void }) {
+export function useGlobalShortcuts(handlers: { openPalette: () => void; openAdd: () => void; openHelp: () => void }) {
   const navigate = useNavigate();
   const { items } = useNav();
   const itemsRef = useRef(items);
@@ -53,6 +54,9 @@ export function useGlobalShortcuts(handlers: { openPalette: () => void; openHelp
       } else if (e.key === '/') {
         e.preventDefault();
         ref.current.openPalette();
+      } else if (e.key === '+') {
+        e.preventDefault();
+        ref.current.openAdd();
       } else if (e.key === '?') {
         e.preventDefault();
         ref.current.openHelp();

@@ -14,6 +14,7 @@ import { NotificationList } from '@/features/notifications/NotificationList';
 import { useNotifications } from '@/features/notifications/queries';
 import { ContainersWidget, WebsitesWidget } from '@/features/hosting/widgets';
 import { CoresWidget, DisksWidget, NetworkWidget, ServerWidget, SystemWidget } from '@/features/server/widgets';
+import { CountdownsWidget, QuickNoteWidget, TasksWidget, TodayWidget } from '@/features/personal/widgets';
 import { cn } from '@/lib/cn';
 import { greeting, longDate } from '@/lib/format';
 import { CustomizeDialog } from './CustomizeDialog';
@@ -28,6 +29,10 @@ const widgets: Widget[] = [
   { id: 'server', admin: true, title: 'Je server', description: 'Live kern met processor, geheugen, temperatuur en opslag', defaultSize: 'wide', render: () => <ServerWidget /> },
   { id: 'websites', admin: true, title: 'Websites', description: 'Je sites en of ze online zijn', defaultSize: 'normal', render: () => <WebsitesWidget /> },
   { id: 'containers', admin: true, title: 'Containers', description: 'Wat er in Docker draait', defaultSize: 'normal', defaultVisible: false, render: () => <ContainersWidget /> },
+  { id: 'today', title: 'Vandaag', description: 'Je afspraken van vandaag en wanneer je moet vertrekken', defaultSize: 'normal', render: () => <TodayWidget /> },
+  { id: 'tasks', title: 'Taken', description: 'Taken voor vandaag toevoegen en afvinken', defaultSize: 'normal', render: () => <TasksWidget /> },
+  { id: 'countdowns', title: 'Aftellen', description: 'Hoe lang nog tot…', defaultSize: 'normal', render: () => <CountdownsWidget /> },
+  { id: 'quicknote', title: 'Snelle notitie', description: 'Iets opschrijven zonder naar Notities te gaan', defaultSize: 'normal', render: () => <QuickNoteWidget /> },
   { id: 'quick', title: 'Snel doen', description: 'Acties en snelkoppelingen', defaultSize: 'normal', render: () => <QuickWidget /> },
   { id: 'notifications', title: 'Meldingen', description: 'Je laatste meldingen', defaultSize: 'normal', render: () => <NotificationsWidget /> },
   { id: 'network', admin: true, title: 'Netwerk live', description: 'Verkeer binnen en buiten', defaultSize: 'normal', render: () => <NetworkWidget /> },
@@ -183,7 +188,7 @@ const phases = [
   { n: 6, title: 'Uitbreidingen', text: 'Databases, apps, printer, delen' },
   { n: 7, title: 'Afwerking', text: 'Meldingen, synchronisatie, live zetten' },
 ];
-const CURRENT_PHASE = 3;
+const CURRENT_PHASE = 4;
 const CAPACITY = 6;
 
 function PlanWidget() {

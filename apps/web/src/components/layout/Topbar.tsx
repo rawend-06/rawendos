@@ -1,7 +1,7 @@
 import * as Menu from '@radix-ui/react-dropdown-menu';
 import { Link } from '@tanstack/react-router';
 import { AnimatePresence, motion } from 'motion/react';
-import { Bell, ChevronDown, Keyboard, LogOut, Moon, Search, Settings, Sun } from 'lucide-react';
+import { Bell, ChevronDown, Keyboard, LogOut, Moon, Plus, Search, Settings, Sun } from 'lucide-react';
 import { useTheme } from '@/app/theme';
 import { LogoMark } from '@/components/brand/LogoMark';
 import { Kbd } from '@/components/ui/Badge';
@@ -14,7 +14,7 @@ import { Avatar } from './Sidebar';
 const iconButton =
   'glass grid size-10 place-items-center rounded-full text-muted transition-[color,background-color,transform] duration-150 hover:bg-surface-2 hover:text-fg active:scale-95';
 
-export function Topbar({ onSearch, onShortcuts }: { onSearch: () => void; onShortcuts: () => void }) {
+export function Topbar({ onSearch, onAdd, onShortcuts }: { onSearch: () => void; onAdd: () => void; onShortcuts: () => void }) {
   const { resolved, toggle } = useTheme();
   const user = useUser();
   const logout = useLogout();
@@ -37,6 +37,16 @@ export function Topbar({ onSearch, onShortcuts }: { onSearch: () => void; onShor
           <Kbd>{isMac() ? '⌘' : 'Ctrl'}</Kbd>
           <Kbd>K</Kbd>
         </span>
+      </button>
+
+      <button
+        type="button"
+        onClick={onAdd}
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-white shadow-[0_8px_20px_-10px_var(--accent)] transition-transform hover:scale-105 active:scale-95"
+        aria-label="Snel toevoegen"
+        title="Snel toevoegen (+)"
+      >
+        <Plus className="size-5" />
       </button>
 
       <div className="ml-auto flex items-center gap-1">

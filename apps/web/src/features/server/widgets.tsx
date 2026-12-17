@@ -33,7 +33,7 @@ function useOrbitNodes(): OrbitNode[] {
     ? named.map((s, i) => ({ id: `s-${s.name}`, angle: -30 + (360 / named.length) * i, ring: 1, label: s.name, tone: siteTone[s.status] }))
     : emptySlots;
   const running = (containers.data?.containers ?? []).filter((c) => c.state === 'running').slice(0, 10);
-  running.forEach((c, i) => nodes.push({ id: `c-${c.id}`, angle: 15 + (360 / running.length) * i, ring: 2, tone: 'accent' }));
+  running.forEach((c, i) => nodes.push({ id: `c-${c.id}-${i}`, angle: 15 + (360 / running.length) * i, ring: 2, tone: 'accent' }));
   return nodes;
 }
 

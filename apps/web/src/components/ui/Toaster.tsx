@@ -4,10 +4,15 @@ import { useSyncExternalStore } from 'react';
 import { cn } from '@/lib/cn';
 
 type ToastTone = 'success' | 'error' | 'info';
+export interface ToastAction {
+  label: string;
+  run: () => void;
+}
 interface Toast {
   id: number;
   tone: ToastTone;
   message: string;
+  action?: ToastAction;
 }
 
 // Klein, eigen meldingssysteem: overal aan te roepen met toast.success(...).
@@ -16,20 +21,24 @@ let nextId = 1;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
-function push(tone: ToastTone, message: string, duration = 4000) {
-  const id = nextId++;
-  toasts = [...toasts.slice(-3), { id, tone, message }];
+const dismiss = (id: number) => {
+  toasts = toasts.filter((t) => t.id !== id);
   emit();
-  setTimeout(() => {
-    toasts = toasts.filter((t) => t.id !== id);
-    emit();
-  }, duration);
+};
+
+function push(tone: ToastTone, message: string, duration = 4000, action?: ToastAction) {
+  const id = nextId++;
+  toasts = [...toasts.slice(-3), { id, tone, message, action }];
+  emit();
+  setTimeout(() => dismiss(id), action ? Math.max(duration, 7000) : duration);
+  return id;
 }
 
 export const toast = {
-  success: (message: string) => push('success', message),
+  success: (message: string, action?: ToastAction) => push('success', message, 4000, action),
   error: (message: string) => push('error', message, 6000),
-  info: (message: string) => push('info', message),
+  info: (message: string, action?: ToastAction) => push('info', message, 4000, action),
+  dismiss,
 };
 
 const icons = { success: CircleCheck, error: CircleAlert, info: Info };
@@ -60,11 +69,22 @@ export function Toaster() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.15 } }}
               transition={{ type: 'spring', damping: 26, stiffness: 380 }}
-              className="glass-strong pointer-events-auto flex max-w-sm items-center gap-2.5 rounded-2xl px-4 py-3 text-sm"
+              className="glass-strong pointer-events-auto flex max-w-sm items-center gap-2.5 rounded-2xl py-3 pr-3 pl-4 text-sm"
               role={t.tone === 'error' ? 'alert' : 'status'}
             >
               <Icon className={cn('size-[18px] shrink-0', colors[t.tone])} />
-              <span className="text-fg">{t.message}</span>
+              <span className="min-w-0 flex-1 text-fg">{t.message}</span>
+              {t.action && (
+                <button
+                  onClick={() => {
+                    dismiss(t.id);
+                    t.action!.run();
+                  }}
+                  className="shrink-0 rounded-xl px-2.5 py-1 text-[13px] font-semibold text-accent transition-colors hover:bg-accent-soft"
+                >
+                  {t.action.label}
+                </button>
+              )}
             </motion.div>
           );
         })}

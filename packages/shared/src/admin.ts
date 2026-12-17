@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { agendaSettingsSchema, expenseSettingsSchema, tomorrowSettingsSchema } from './personal';
 import type { MetricsSource } from './metrics';
 
 /**
@@ -128,7 +129,12 @@ export const prefSchemas = {
   'files.favorites': z.array(z.string().min(1).max(4096)).max(50),
   'terminal.commands': z.array(quickCommandSchema).max(40),
   'terminal.fontSize': z.number().int().min(9).max(28),
+  'agenda.settings': agendaSettingsSchema,
+  'tomorrow.settings': tomorrowSettingsSchema,
+  'expenses.settings': expenseSettingsSchema,
 } as const;
+/** Voorkeuren van beheeronderdelen; de rest mag elke gebruiker hebben. */
+export const adminPrefKeys = ['files.favorites', 'terminal.commands', 'terminal.fontSize'] as const;
 export type PrefKey = keyof typeof prefSchemas;
 export const prefKeys = Object.keys(prefSchemas) as PrefKey[];
 export type PrefValue<K extends PrefKey> = z.infer<(typeof prefSchemas)[K]>;
