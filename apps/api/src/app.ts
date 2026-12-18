@@ -107,7 +107,7 @@ export async function buildApp(overrides: Partial<Config> = {}) {
   const confirm = new ConfirmStore();
   confirmRoutes(app, { store: confirm, service: authService });
 
-  userRoutes(app, authService);
+  userRoutes(app, authService, confirm);
 
   const notifications = new NotificationService(sqlite, () => authService.adminIds());
   const agent = config.agentUrl ? new AgentClient(config.agentUrl, config.agentToken) : null;

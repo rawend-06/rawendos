@@ -11,6 +11,8 @@ export const users = sqliteTable('users', {
   totpEnabled: integer('totp_enabled', { mode: 'boolean' }).notNull().default(false),
   /** 'admin' = beheerder, 'user' = gebruiker. */
   role: text('role', { enum: ['admin', 'user'] }).notNull().default('user'),
+  /** Het eerste account; hoogstens één. */
+  owner: integer('owner', { mode: 'boolean' }).notNull().default(false),
   createdAt: integer('created_at').notNull(),
 });
 
@@ -27,6 +29,8 @@ export const sessions = sqliteTable('sessions', {
   persistent: integer('persistent', { mode: 'boolean' }).notNull().default(true),
   userAgent: text('user_agent').notNull().default(''),
   ip: text('ip').notNull().default(''),
+  /** Het account dat de beheerder in deze sessie geopend heeft. */
+  actingAs: integer('acting_as').references(() => users.id, { onDelete: 'set null' }),
 });
 
 export const recoveryCodes = sqliteTable('recovery_codes', {

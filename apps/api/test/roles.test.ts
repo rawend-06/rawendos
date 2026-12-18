@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import Database from 'better-sqlite3';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app';
+import { migrate } from '../src/db/migrations';
 
 let app: FastifyInstance;
 let built: Awaited<ReturnType<typeof buildApp>>;
@@ -94,6 +96,129 @@ describe('rollen', () => {
     // Een melding van iemand anders kan je niet wissen.
     const adminNote = built.notifications.list(1).items[0]!;
     expect((await app.inject({ method: 'DELETE', url: `/api/notifications/${adminNote.id}`, headers: { cookie: user } })).statusCode).toBe(404);
+  });
+});
+
+describe('account van een gebruiker openen', () => {
+  const call = (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, cookie: string, payload?: object) => app.inject({ method, url, headers: { cookie }, payload });
+  const status = async (cookie: string) => (await call('GET', '/api/auth/status', cookie)).json();
+  const confirm = () => call('POST', '/api/auth/confirm', admin, { password: 'een-sterk-wachtwoord' });
+  async function open(username = 'sara') {
+    const user = (await createUser(username)).json();
+    await confirm();
+    expect((await call('POST', `/api/users/${user.id}/open`, admin)).statusCode).toBe(200);
+    return user as { id: number };
+  }
+
+  it('vraagt eerst het wachtwoord en toont dan het account van de gebruiker', async () => {
+    const sara = (await createUser()).json();
+    const refused = await call('POST', `/api/users/${sara.id}/open`, admin);
+    expect(refused.json().error).toBe('confirm_required');
+    expect(await status(admin)).toMatchObject({ user: { username: 'jan' }, actor: null });
+
+    await confirm();
+    await call('POST', `/api/users/${sara.id}/open`, admin);
+    expect(await status(admin)).toMatchObject({ user: { username: 'sara', role: 'user' }, actor: { displayName: 'Jan' } });
+
+    // De gegevens zijn die van Sara, en de beheeronderdelen zijn dicht.
+    built.notifications.create(sara.id, { kind: 'agenda', level: 'info', title: 'Voor Sara' });
+    expect((await call('GET', '/api/notifications', admin)).json().items.map((n: { title: string }) => n.title)).toEqual(['Voor Sara']);
+    expect((await call('GET', '/api/users', admin)).statusCode).toBe(403);
+    // Sara zelf merkt er niets van in haar eigen sessie.
+    expect(await status(await loginAs('sara'))).toMatchObject({ user: { username: 'sara' }, actor: null });
+  });
+
+  it('gaat terug naar het eigen account', async () => {
+    await open();
+    expect((await call('POST', '/api/auth/return', admin)).statusCode).toBe(200);
+    expect(await status(admin)).toMatchObject({ user: { username: 'jan', role: 'admin' }, actor: null });
+    expect((await call('GET', '/api/users', admin)).statusCode).toBe(200);
+  });
+
+  it('laat wachtwoord, 2FA, toestellen en deelsleutels met rust', async () => {
+    await open();
+    const sara = await loginAs('sara');
+    for (const url of ['/api/auth/password', '/api/auth/two-factor/setup', '/api/auth/sessions/revoke-others', '/api/auth/confirm', '/api/share-keys']) {
+      expect((await call('POST', url, admin, {})).statusCode, url).toBe(403);
+    }
+    expect((await call('DELETE', '/api/auth/sessions/abc', admin)).statusCode).toBe(403);
+    expect((await call('GET', '/api/notifications', sara)).statusCode).toBe(200);
+  });
+
+  it('weigert gewone gebruikers, andere beheerders en het eigen account', async () => {
+    const other = (await createUser('piet', 'admin')).json();
+    const sara = (await createUser()).json();
+    await confirm();
+    expect((await call('POST', `/api/users/${other.id}/open`, admin)).statusCode).toBe(400);
+    expect((await call('POST', '/api/users/1/open', admin)).statusCode).toBe(400);
+    expect((await call('POST', `/api/users/${sara.id}/open`, await loginAs('sara'))).statusCode).toBe(403);
+  });
+
+  it('valt terug op het eigen account als er iets verandert', async () => {
+    const sara = await open();
+    const role = (id: number, r: string) => built.sqlite.prepare('UPDATE users SET role = ? WHERE id = ?').run(r, id);
+    // De ander wordt beheerder: dan is het account niet meer open.
+    role(sara.id, 'admin');
+    expect((await status(admin)).user.username).toBe('jan');
+    role(sara.id, 'user');
+    expect((await status(admin)).user.username).toBe('sara');
+    // Ben je zelf geen beheerder meer, dan ook niet.
+    role(1, 'user');
+    expect(await status(admin)).toMatchObject({ user: { username: 'jan', role: 'user' }, actor: null });
+    role(1, 'admin');
+    // Account verwijderd: gewoon terug in het eigen account.
+    built.sqlite.prepare('DELETE FROM users WHERE id = ?').run(sara.id);
+    expect((await status(admin)).user.username).toBe('jan');
+  });
+});
+
+describe('eigenaar', () => {
+  const call = (method: 'GET' | 'POST' | 'PATCH' | 'DELETE', url: string, cookie: string, payload?: object) => app.inject({ method, url, headers: { cookie }, payload });
+  const pw = { password: 'helemaal-nieuw-wachtwoord' };
+
+  it('is het eerste account, en alleen dat', async () => {
+    await createUser('piet', 'admin');
+    const users = (await call('GET', '/api/users', admin)).json() as { username: string; owner: boolean }[];
+    expect(users.map((u) => [u.username, u.owner])).toEqual([['jan', true], ['piet', false]]);
+  });
+
+  it('laat andere beheerders niet aan de eigenaar of aan elkaar', async () => {
+    const piet = (await createUser('piet', 'admin')).json();
+    const els = (await createUser('els', 'admin')).json();
+    const cookie = await loginAs('piet');
+    for (const id of [1, els.id]) {
+      expect((await call('PATCH', `/api/users/${id}`, cookie, { role: 'user' })).statusCode).toBe(403);
+      expect((await call('PATCH', `/api/users/${id}`, cookie, { displayName: 'Anders' })).statusCode).toBe(403);
+      expect((await call('POST', `/api/users/${id}/password`, cookie, pw)).statusCode).toBe(403);
+      expect((await call('POST', `/api/users/${id}/sign-out`, cookie)).statusCode).toBe(403);
+      expect((await call('DELETE', `/api/users/${id}`, cookie)).statusCode).toBe(403);
+    }
+    expect((await call('GET', '/api/users', admin)).statusCode).toBe(200);
+    // De eigenaar kan wel aan andere beheerders.
+    expect((await call('PATCH', `/api/users/${piet.id}`, admin, { role: 'user' })).statusCode).toBe(200);
+    expect((await call('DELETE', `/api/users/${els.id}`, admin)).statusCode).toBe(200);
+  });
+
+  it('laat alleen de eigenaar beheerders maken', async () => {
+    await createUser('piet', 'admin');
+    const sara = (await createUser()).json();
+    const cookie = await loginAs('piet');
+    expect((await call('POST', '/api/users', cookie, { username: 'nep', displayName: 'Nep', ...pw, role: 'admin' })).statusCode).toBe(403);
+    expect((await call('PATCH', `/api/users/${sara.id}`, cookie, { role: 'admin' })).statusCode).toBe(403);
+    // Gewone gebruikers beheren blijft kunnen.
+    expect((await call('POST', '/api/users', cookie, { username: 'tom', displayName: 'Tom', ...pw, role: 'user' })).statusCode).toBe(200);
+    expect((await call('POST', `/api/users/${sara.id}/password`, cookie, pw)).statusCode).toBe(200);
+    expect((await call('DELETE', `/api/users/${sara.id}`, cookie)).statusCode).toBe(200);
+  });
+
+  it('maakt in een bestaande databank de oudste beheerder eigenaar', () => {
+    const db = new Database(':memory:');
+    migrate(db, 8);
+    const add = db.prepare("INSERT INTO users (username, display_name, password_hash, role, created_at) VALUES (?, ?, 'x', ?, 0)");
+    for (const [name, role] of [['a', 'user'], ['b', 'admin'], ['c', 'admin']]) add.run(name, name, role);
+    migrate(db);
+    expect(db.prepare('SELECT username FROM users WHERE owner = 1').all()).toEqual([{ username: 'b' }]);
+    db.close();
   });
 });
 

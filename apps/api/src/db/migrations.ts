@@ -400,11 +400,22 @@ const migrations: string[] = [
   );
   CREATE INDEX print_jobs_user ON print_jobs(user_id, created_at);
   `,
+  // 8: de beheerder kan het account van een gebruiker openen
+  `
+  ALTER TABLE sessions ADD COLUMN acting_as INTEGER REFERENCES users(id) ON DELETE SET NULL;
+  `,
+  // 9: de eigenaar, de oudste beheerder
+  `
+  ALTER TABLE users ADD COLUMN owner INTEGER NOT NULL DEFAULT 0;
+  UPDATE users SET owner = 1 WHERE id = (SELECT MIN(id) FROM users WHERE role = 'admin');
+  CREATE UNIQUE INDEX users_owner ON users(owner) WHERE owner = 1;
+  `,
 ];
 
-export function migrate(sqlite: Database.Database): void {
+/** `target` is alleen voor tests: stoppen bij een oudere versie. */
+export function migrate(sqlite: Database.Database, target = migrations.length): void {
   const current = sqlite.pragma('user_version', { simple: true }) as number;
-  for (let version = current; version < migrations.length; version++) {
+  for (let version = current; version < target; version++) {
     sqlite.transaction(() => {
       sqlite.exec(migrations[version]!);
       sqlite.pragma(`user_version = ${version + 1}`);

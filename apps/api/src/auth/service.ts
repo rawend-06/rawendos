@@ -16,6 +16,7 @@ export const toPublicUser = (u: UserRow): PublicUser => ({
   username: u.username,
   displayName: u.displayName,
   role: u.role,
+  owner: u.owner,
   twoFactorEnabled: u.totpEnabled,
 });
 
@@ -38,7 +39,7 @@ export class AuthService {
     return this.db.select().from(users).where(eq(users.id, id)).get();
   }
 
-  createUser(input: { username: string; displayName: string; passwordHash: string; role: Role }): UserRow {
+  createUser(input: { username: string; displayName: string; passwordHash: string; role: Role; owner?: boolean }): UserRow {
     return this.db
       .insert(users)
       .values({ ...input, createdAt: this.now() })
@@ -126,7 +127,16 @@ export class AuthService {
         .where(eq(sessions.id, id))
         .run();
     }
-    return { sessionId: id, user: row.user };
+    // Heeft de beheerder een account geopend? Elke keer opnieuw nakijken: is die geen beheerder
+    // meer, of is de ander geen gewone gebruiker meer, dan geldt gewoon het eigen account.
+    const opened = row.session.actingAs !== null && row.user.role === 'admin' ? this.findUser(row.session.actingAs) : undefined;
+    if (opened?.role === 'user') return { sessionId: id, user: opened, actor: row.user };
+    return { sessionId: id, user: row.user, actor: null };
+  }
+
+  /** Opent een ander account in deze sessie; null = terug naar het eigen account. */
+  setActingAs(sessionId: string, userId: number | null) {
+    this.db.update(sessions).set({ actingAs: userId }).where(eq(sessions.id, sessionId)).run();
   }
 
   deleteSession(id: string) {

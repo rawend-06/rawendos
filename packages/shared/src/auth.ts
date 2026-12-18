@@ -61,6 +61,7 @@ export const disableTwoFactorSchema = z.object({
 /**
  * Rollen:
  *  - admin: beheerder, mag alles (server, websites, gebruikers, ...)
+ *    (alleen de eigenaar, het eerste account, beheert ook de andere beheerders)
  *  - user: gebruiker, alleen de persoonlijke onderdelen (agenda, taken, notities, ...)
  */
 export const roles = ['admin', 'user'] as const;
@@ -74,6 +75,8 @@ export interface PublicUser {
   username: string;
   displayName: string;
   role: Role;
+  /** Het eerste account: een beheerder waar andere beheerders niet aan kunnen. */
+  owner: boolean;
   twoFactorEnabled: boolean;
 }
 
@@ -95,6 +98,10 @@ export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 
 export const resetPasswordSchema = z.object({ password: passwordSchema });
 
+/** De eigenaar beheert iedereen behalve zichzelf, een andere beheerder alleen gewone gebruikers. */
+export const canManageUser = (me: Pick<PublicUser, 'id' | 'role' | 'owner'>, target: Pick<PublicUser, 'id' | 'role' | 'owner'>) =>
+  me.role === 'admin' && me.id !== target.id && !target.owner && (me.owner || target.role === 'user');
+
 export interface ManagedUser extends PublicUser {
   createdAt: number;
   /** Laatste activiteit op een toestel dat nog ingelogd is (null = nu nergens ingelogd). */
@@ -108,6 +115,8 @@ export interface AuthStatus {
   /** Instellen mag alleen vanaf het thuisnetwerk of Tailscale. */
   setupAllowed: boolean;
   user: PublicUser | null;
+  /** De beheerder die nu het account van `user` geopend heeft (anders null). */
+  actor: Pick<PublicUser, 'id' | 'displayName'> | null;
 }
 
 export type LoginResult =

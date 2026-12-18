@@ -31,6 +31,7 @@ function useSetUser() {
     qc.setQueryData<AuthStatus>(authStatusQuery.queryKey, (old) => ({
       setupRequired: false,
       setupAllowed: false,
+      actor: null,
       ...old,
       user,
     }));
@@ -63,7 +64,7 @@ export function useSetup() {
       api.post<LoginResult>('/api/auth/setup', input),
     onSuccess: (result) => {
       if (result.status === 'ok') {
-        qc.setQueryData<AuthStatus>(authStatusQuery.queryKey, { setupRequired: false, setupAllowed: false, user: result.user });
+        qc.setQueryData<AuthStatus>(authStatusQuery.queryKey, { setupRequired: false, setupAllowed: false, user: result.user, actor: null });
       }
     },
   });
@@ -77,10 +78,31 @@ export function useLogout() {
       // Alle gegevens van de sessie weggooien. De status zelf blijft bestaan (en wordt
       // bijgewerkt), anders merkt de app niet dat je bent uitgelogd.
       qc.removeQueries({ predicate: (q) => q.queryHash !== authStatusHash });
-      qc.setQueryData<AuthStatus>(authStatusQuery.queryKey, { setupRequired: false, setupAllowed: false, user: null });
+      qc.setQueryData<AuthStatus>(authStatusQuery.queryKey, { setupRequired: false, setupAllowed: false, user: null, actor: null });
     },
   });
 }
+
+// ---------------------------------------------------------------- account van een gebruiker openen
+
+/**
+ * Na het wisselen van account laadt de app helemaal opnieuw, ook in andere tabbladen. Zo blijven
+ * er nooit gegevens of een open formulier van het ene account in het andere hangen.
+ */
+const switched = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('rawendos-account');
+const restart = () => window.location.assign('/');
+switched?.addEventListener('message', restart);
+const afterSwitch = () => {
+  switched?.postMessage('switched');
+  restart();
+};
+
+export const openAccount = (id: number) => api.post(`/api/users/${id}/open`).then(afterSwitch);
+
+export const useReturnToOwnAccount = () => useMutation({ mutationFn: () => api.post('/api/auth/return').then(afterSwitch) });
+
+/** De beheerder die dit account geopend heeft, of null in je eigen account. */
+export const useActor = () => useAuthStatus().data?.actor ?? null;
 
 export function useUpdateProfile() {
   const setUser = useSetUser();

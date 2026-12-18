@@ -7,7 +7,7 @@ import { AppearanceSection } from './AppearanceSection';
 import { PersonalSection } from './PersonalSection';
 import { SecuritySection } from './SecuritySection';
 import { UsersSection } from './UsersSection';
-import { useUser } from '@/features/auth/queries';
+import { useActor, useUser } from '@/features/auth/queries';
 
 const allTabs = [
   { id: 'account', label: 'Account' },
@@ -21,7 +21,9 @@ type TabId = (typeof allTabs)[number]['id'];
 export function SettingsPage() {
   const [tab, setTab] = useState<TabId>('account');
   const { role } = useUser();
-  const tabs = allTabs.filter((t) => !('admin' in t) || role === 'admin');
+  const actor = useActor();
+  // Wachtwoord, 2FA en toestellen blijven van de gebruiker zelf.
+  const tabs = allTabs.filter((t) => (!('admin' in t) || role === 'admin') && !(actor && t.id === 'security'));
 
   return (
     <>

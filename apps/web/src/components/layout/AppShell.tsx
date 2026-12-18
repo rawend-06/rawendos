@@ -7,6 +7,7 @@ import { LiveProvider } from '@/features/live/live';
 import { ConfirmHost } from '@/features/admin/confirm';
 import { ScopeHost } from '@/features/agenda/scope';
 import { useUndoShortcut } from '@/features/personal/undo';
+import { ActingBar } from './ActingBar';
 import { CommandPalette } from './CommandPalette';
 import { MobileNav } from './MobileNav';
 import { ShortcutsDialog } from './ShortcutsDialog';
@@ -53,6 +54,7 @@ function Shell() {
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col gap-2 sm:gap-3">
         <Topbar onSearch={() => openPalette('search')} onAdd={() => openPalette('add')} onShortcuts={() => setHelpOpen(true)} />
+        <ActingBar />
         <main id="inhoud" className="panel flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[24px] sm:rounded-[28px]">
           <motion.div
             key={pathname}

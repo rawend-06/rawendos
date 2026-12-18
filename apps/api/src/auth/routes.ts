@@ -63,6 +63,7 @@ export function authRoutes(app: FastifyInstance, opts: { config: Config; service
       setupRequired,
       setupAllowed: setupRequired && isTrustedNetwork(req.ip),
       user: req.auth ? toPublicUser(req.auth.user) : null,
+      actor: req.auth?.actor ? { id: req.auth.actor.id, displayName: req.auth.actor.displayName } : null,
     };
   });
 
@@ -76,8 +77,9 @@ export function authRoutes(app: FastifyInstance, opts: { config: Config; service
       username: input.username,
       displayName: input.displayName,
       passwordHash: await hashPassword(input.password),
-      // Het eerste account is altijd de beheerder.
+      // Het eerste account is altijd de beheerder, en de eigenaar.
       role: 'admin',
+      owner: true,
     });
     const { token } = service.createSession(user.id, meta(req, true));
     setSessionCookie(reply, config, token, true);
@@ -134,6 +136,12 @@ export function authRoutes(app: FastifyInstance, opts: { config: Config; service
   app.post('/api/auth/logout', { config: { public: true } }, async (req, reply) => {
     if (req.auth) service.deleteSession(req.auth.sessionId);
     clearSessionCookie(reply, config);
+    return { ok: true };
+  });
+
+  /** Van het account van een gebruiker terug naar het eigen account. */
+  app.post('/api/auth/return', async (req) => {
+    service.setActingAs(req.auth!.sessionId, null);
     return { ok: true };
   });
 

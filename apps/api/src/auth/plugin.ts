@@ -8,7 +8,8 @@ export const SESSION_COOKIE = 'rawendos_session';
 
 declare module 'fastify' {
   interface FastifyRequest {
-    auth: { user: UserRow; sessionId: string } | null;
+    /** `actor` is de beheerder als die het account van `user` geopend heeft. */
+    auth: { user: UserRow; sessionId: string; actor: UserRow | null } | null;
   }
   interface FastifyContextConfig {
     /** Route is bereikbaar zonder in te loggen. */
@@ -31,6 +32,13 @@ const isAdminPath = (url: string) => {
   const path = url.split('?')[0]!;
   return ADMIN_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
 };
+
+/**
+ * Wat de beheerder niet kan in het account van iemand anders: wachtwoord, 2FA, toestellen en
+ * deelsleutels. Daarmee zou je de gebruiker buitensluiten of ongemerkt toegang houden.
+ */
+const OWNER_ONLY = ['/api/auth/password', '/api/auth/two-factor', '/api/auth/sessions', '/api/auth/confirm', '/api/share-keys'];
+const isOwnerOnly = (route: string) => OWNER_ONLY.some((p) => route === p || route.startsWith(`${p}/`));
 
 export function setSessionCookie(reply: FastifyReply, config: Config, token: string, persistent: boolean) {
   reply.setCookie(SESSION_COOKIE, token, {
@@ -81,6 +89,9 @@ export function registerAuthGuard(app: FastifyInstance, service: AuthService) {
     const route = req.routeOptions.url ?? req.url;
     if ((req.routeOptions.config.admin || isAdminPath(route) || isAdminPath(req.url.toLowerCase())) && !isAdmin(req)) {
       throw forbidden('Alleen de beheerder kan dit zien of doen.');
+    }
+    if (req.auth?.actor && !SAFE_METHODS.has(req.method) && isOwnerOnly(route)) {
+      throw forbidden('Dit kan alleen de gebruiker zelf.');
     }
   });
 }
