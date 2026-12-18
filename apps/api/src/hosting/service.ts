@@ -102,8 +102,13 @@ export class HostingService {
     await this.requireAgent().route(row.name, this.routeFor(row));
   }
 
-  checkDomainFree(domain: string | null | undefined, except?: string) {
+  /** Wordt ingevuld door de apps-winkel: naam van de app die een domein gebruikt. */
+  appWithDomain: (domain: string, exceptApp?: string) => string | null = () => null;
+
+  checkDomainFree(domain: string | null | undefined, except?: string, exceptApp?: string) {
     if (!domain) return;
+    const usedBy = this.appWithDomain(domain, exceptApp);
+    if (usedBy) throw conflict(`Het domein ${domain} hoort al bij ${usedBy}.`);
     const other = this.store.byDomain(domain);
     if (other && other.name !== except) throw conflict(`Het domein ${domain} hoort al bij ${other.name}.`);
   }

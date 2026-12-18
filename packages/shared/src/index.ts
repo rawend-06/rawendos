@@ -7,3 +7,7 @@ export * from './personal';
 export * from './holidays';
 export * from './quickadd';
 export * from './network';
+export * from './share';
+export * from './printer';
+export * from './databases';
+export * from './apps';

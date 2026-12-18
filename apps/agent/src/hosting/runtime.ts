@@ -25,7 +25,8 @@ export interface Runtime {
   reloadCaddy(log: Log): Promise<void>;
 }
 
-export type ComposeCommand = 'up' | 'start' | 'stop' | 'restart' | 'down';
+/** `purge` is `down` met de volumes (gegevens) erbij. */
+export type ComposeCommand = 'up' | 'start' | 'stop' | 'restart' | 'down' | 'pull' | 'purge';
 
 /** Zoals docker compose een projectnaam maakt van een mapnaam. */
 export const projectName = (dirName: string) => dirName.toLowerCase().replace(/[^a-z0-9_-]/g, '');

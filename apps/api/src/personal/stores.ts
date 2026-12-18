@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import {
+  type Clip,
   addDays,
   addMonths,
   dayOfWeek,
@@ -680,7 +681,14 @@ export class ClipStore {
   }
 
   list(userId: number) {
-    return this.sqlite.prepare('SELECT id, text, created_at AS createdAt FROM clips WHERE user_id = ? ORDER BY created_at DESC LIMIT 200').all(userId) as { id: string; text: string; createdAt: number }[];
+    return this.sqlite.prepare('SELECT id, text, created_at AS createdAt FROM clips WHERE user_id = ? ORDER BY created_at DESC LIMIT 200').all(userId) as Clip[];
+  }
+
+  remove(userId: number, id: string) {
+    this.sqlite.prepare('DELETE FROM clips WHERE id = ? AND user_id = ?').run(id, userId);
+  }
+  clear(userId: number) {
+    this.sqlite.prepare('DELETE FROM clips WHERE user_id = ?').run(userId);
   }
 }
 

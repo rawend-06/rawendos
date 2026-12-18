@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Activity, ArrowDown, ArrowUp, ChartColumn, Copy, ExternalLink, Gauge, Globe, History, House, Lock, MonitorSmartphone, Network, Plus, RefreshCw, Router, Search, Settings2, Trash2 } from 'lucide-react';
+import { Activity, ArrowDown, ArrowUp, ChartColumn, ExternalLink, Gauge, Globe, History, House, Lock, MonitorSmartphone, Network, Plus, RefreshCw, Router, Search, Settings2, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { domainSchema, networkSettingsSchema, type Listener, type NetworkSettings, type PingPoint, type SpeedTest, type WatchedDomain } from '@rawendos/shared';
 import { BarChart } from '@/components/charts/BarChart';
@@ -22,7 +22,7 @@ import { NetworkChart } from '@/features/server/widgets';
 import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { bits, bytes, clockTime, decimal, percent, relativeTime, shortDateTime } from '@/lib/format';
-import { copyText, InfoRow, LoadError, mbit, ms, parseNumber, Skeleton, Stat, toInput } from './parts';
+import { InfoRow, LoadError, mbit, MoreLink, ms, parseNumber, Skeleton, Stat, toInput } from './parts';
 import { useListeners, useNetwork, useNetworkSettings, usePing, useSpeedTest, useWatchedDomain, useWatchedDomains, type PingRange } from './queries';
 
 type Tab = 'overview' | 'speed' | 'services';
@@ -326,8 +326,6 @@ function SpeedHistoryCard() {
   );
 }
 
-const OST_COMMAND = 'docker run -d --restart unless-stopped --name openspeedtest -p 3010:3000 openspeedtest/latest';
-
 /** Snelheid tussen jouw toestel en de server: OpenSpeedTest draait in een eigen container. */
 function IndoorCard() {
   const { data } = useNetwork();
@@ -350,10 +348,9 @@ function IndoorCard() {
           </>
         ) : (
           <>
-            <p>OpenSpeedTest draait nog niet op je server. Start het met deze opdracht in de terminal; daarna verschijnt hier de knop om te testen.</p>
-            <div className="flex items-center gap-2 rounded-xl bg-sunken py-1.5 pr-1.5 pl-3">
-              <code className="min-w-0 flex-1 overflow-x-auto font-mono text-[12px] whitespace-nowrap text-fg [scrollbar-width:none]">{OST_COMMAND}</code>
-              <Button size="icon" variant="ghost" aria-label="Opdracht kopiëren" icon={<Copy className="size-4" />} onClick={() => void copyText(OST_COMMAND)} />
+            <p>OpenSpeedTest draait nog niet op je server. Installeer het bij Apps; daarna verschijnt hier de knop om te testen.</p>
+            <div className="flex">
+              <MoreLink to="/apps">Naar Apps</MoreLink>
             </div>
           </>
         )}

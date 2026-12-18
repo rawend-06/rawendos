@@ -2,7 +2,7 @@ import { createWriteStream } from 'node:fs';
 import { cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
-import type { Readable } from 'node:stream';
+import { Transform, type Readable } from 'node:stream';
 import yauzl from 'yauzl';
 import type { BackupInfo, Framework, SiteKind } from '@rawendos/shared';
 
@@ -119,11 +119,16 @@ export async function dirSize(dir: string, depthLimit = 12): Promise<number> {
 export async function saveUpload(body: Readable, target: string, maxBytes: number) {
   await mkdir(dirname(target), { recursive: true });
   let received = 0;
-  body.on('data', (chunk: Buffer) => {
-    received += chunk.length;
-    if (received > maxBytes) body.destroy(new HostingError(`De upload is groter dan ${Math.round(maxBytes / 1024 / 1024)} MB.`, 413, 'too_large'));
+  // Te groot: de rest wel ontvangen maar niet bewaren. Afbreken zou de verbinding verbreken, zonder uitleg.
+  const guard = new Transform({
+    transform(chunk: Buffer, _enc, done) {
+      received += chunk.length;
+      if (received > maxBytes) done();
+      else done(null, chunk);
+    },
   });
-  await pipeline(body, createWriteStream(target));
+  await pipeline(body, guard, createWriteStream(target));
+  if (received > maxBytes) throw new HostingError(`De upload is groter dan ${Math.round(maxBytes / 1024 / 1024)} MB.`, 413, 'too_large');
   return received;
 }
 

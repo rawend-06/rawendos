@@ -113,7 +113,7 @@ export class DockerRuntime implements Runtime {
   }
 
   compose(dir: string, command: ComposeCommand, log: Log) {
-    const args = ['compose', command];
+    const args = command === 'purge' ? ['compose', 'down', '--volumes', '--remove-orphans'] : ['compose', command];
     if (command === 'up') args.push('-d', '--build', '--remove-orphans');
     return this.stream('docker', args, dir, log);
   }

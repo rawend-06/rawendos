@@ -2,12 +2,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import Fastify, { type FastifyError } from 'fastify';
 import cookie from '@fastify/cookie';
+import multipart from '@fastify/multipart';
 import helmet from '@fastify/helmet';
 import rateLimit from '@fastify/rate-limit';
 import websocket from '@fastify/websocket';
 import fastifyStatic from '@fastify/static';
 import type { ApiErrorBody } from '@rawendos/shared';
 import { adminRoutes } from './admin/routes';
+import { AppDomains, appRoutes } from './apps/routes';
+import { DatabaseIndex, databaseRoutes } from './databases/routes';
+import { printerRoutes } from './printer/routes';
+import { PrinterService } from './printer/service';
+import { shareRoutes } from './share/routes';
+import { ShareStore } from './share/store';
 import { ConfirmStore, confirmRoutes } from './auth/confirm';
 import { registerAuthGuard } from './auth/plugin';
 import { authRoutes } from './auth/routes';
@@ -52,6 +59,8 @@ export async function buildApp(overrides: Partial<Config> = {}) {
   app.addHook('onClose', async () => sqlite.close());
 
   await app.register(cookie);
+  // Alleen gebruikt door /api/public/drop (de iPhone-opdracht stuurt een formulier).
+  await app.register(multipart);
   await app.register(rateLimit, { global: false });
   await app.register(websocket, { options: { maxPayload: 1024 * 1024 } });
   await app.register(helmet, {
@@ -135,7 +144,32 @@ export async function buildApp(overrides: Partial<Config> = {}) {
 
   // Fase 4: persoonlijke hub (agenda, taken, notities, aftellen, uitgaven).
   const personal = new PersonalService(sqlite, notifications, config.timeZone);
-  personalRoutes(app, { personal, sites: siteStore, network: network.store });
+
+  // Fase 6: delen, printer, databases en apps.
+  const shares = new ShareStore(sqlite, config.shareDir, { maxFile: config.shareMaxFile, quota: config.shareQuota });
+  shareRoutes(app, { store: shares, clips: personal.clips });
+  const printer = new PrinterService(sqlite, agent, notifications);
+  printerRoutes(app, { printer, shares, confirm });
+  const databaseIndex = new DatabaseIndex(agent);
+  databaseRoutes(app, { agent, confirm, index: databaseIndex });
+  const appDomains = new AppDomains(sqlite);
+  hosting.appWithDomain = (domain, except) => appDomains.owner(domain, except);
+  appRoutes(app, { hosting, domains: appDomains, confirm, notifications });
+  if (config.env !== 'test') {
+    let sweep: NodeJS.Timeout;
+    app.addHook('onReady', async () => {
+      printer.start();
+      // Alleen bij het starten en daarna één keer per dag; dan lopen er zelden uploads.
+      void shares.sweep();
+      sweep = setInterval(() => void shares.sweep(), 24 * 3600_000);
+    });
+    app.addHook('preClose', async () => {
+      printer.stop();
+      clearInterval(sweep);
+    });
+  }
+
+  personalRoutes(app, { personal, sites: siteStore, network: network.store, shares, databases: databaseIndex });
   if (config.env !== 'test') {
     const admins = () => new Set(authService.adminIds());
     app.addHook('onReady', async () => personal.start((id) => admins().has(id)));
@@ -168,5 +202,5 @@ export async function buildApp(overrides: Partial<Config> = {}) {
     return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
   });
 
-  return { app, config, db, sqlite, notifications, hub, siteStore, monitor, hosting, confirm, personal, network };
+  return { app, config, db, sqlite, notifications, hub, siteStore, monitor, hosting, confirm, personal, network, shares, printer };
 }

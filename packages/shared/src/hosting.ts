@@ -122,7 +122,7 @@ export interface RouteInput {
 // ---------------------------------------------------------------- taken
 
 export type JobState = 'running' | 'done' | 'failed';
-export type JobKind = 'deploy' | 'build' | 'restore' | 'link' | 'action' | 'delete';
+export type JobKind = 'deploy' | 'build' | 'restore' | 'link' | 'action' | 'delete' | 'install' | 'backup';
 
 export interface JobLine {
   t: number;
@@ -194,7 +194,8 @@ export interface SiteUptime {
 }
 
 export const createSiteSchema = z.object({
-  name: siteNameSchema,
+  // app-… is voorbehouden aan de apps-winkel.
+  name: siteNameSchema.refine((n) => !n.startsWith('app-'), 'Namen die met "app-" beginnen zijn voor de apps-winkel'),
   domain: domainSchema.nullish(),
   port: portSchema.nullish(),
 });

@@ -32,8 +32,16 @@ export default defineConfig({
           { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
           { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
+        // Android: RawendOS in het deelmenu van andere apps. public/share-target.js vangt dit op.
+        share_target: {
+          action: '/delen/ontvangen',
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: { title: 'title', text: 'text', url: 'url', files: [{ name: 'bestanden', accept: ['*/*'] }] },
+        },
       },
       workbox: {
+        importScripts: ['/share-target.js'],
         navigateFallback: '/index.html',
         // API-verzoeken nooit uit de cache: altijd live gegevens.
         navigateFallbackDenylist: [/^\/api\//],

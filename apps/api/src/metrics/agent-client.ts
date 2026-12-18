@@ -1,5 +1,23 @@
 import type { Readable } from 'node:stream';
 import type {
+  AppAction,
+  AppId,
+  AppList,
+  CreatedDb,
+  DbBackup,
+  DbServerList,
+  DbTable,
+  InstallAppInput,
+  KnownPrinter,
+  NewDbInput,
+  PreparedFile,
+  PrinterSetup,
+  PrinterStatus,
+  PrinterTest,
+  PrintOptions,
+  QueryInput,
+  QueryResult,
+  SpoolJob,
   BackupInfo,
   BlockDevice,
   ContainerAction,
@@ -129,10 +147,10 @@ export class AgentClient {
   uploadFile = (dir: string, name: string, stream: Readable) =>
     this.request<FileEntry>(`/v1/files/upload?dir=${enc(dir)}&name=${enc(name)}`, { method: 'POST', stream, contentType: 'application/octet-stream', timeout: 60 * 60_000 });
   /** Geeft de ruwe Response terug, zodat de API het bestand kan doorstromen. */
-  async download(path: string) {
+  private async raw(path: string) {
     let res: Response;
     try {
-      res = await fetch(new URL(`/v1/files/download?path=${enc(path)}`, this.baseUrl), { headers: { Authorization: `Bearer ${this.token}` }, signal: AbortSignal.timeout(60 * 60_000) });
+      res = await fetch(new URL(path, this.baseUrl), { headers: { Authorization: `Bearer ${this.token}` }, signal: AbortSignal.timeout(60 * 60_000) });
     } catch {
       throw new HttpError(503, 'agent_offline', 'De agent op de server antwoordt niet.');
     }
@@ -142,6 +160,7 @@ export class AgentClient {
     }
     return res;
   }
+  download = (path: string) => this.raw(`/v1/files/download?path=${enc(path)}`);
 
   trash = () => this.get<TrashItem[]>('/v1/trash');
   restoreTrash = (id: string) => this.request<FileEntry>(`/v1/trash/${enc(id)}/restore`, { method: 'POST', timeout: 120_000 });
@@ -182,6 +201,42 @@ export class AgentClient {
   addFirewallRule = (rule: FirewallRuleInput) => this.request<FirewallStatus>('/v1/firewall/rules', { method: 'POST', body: rule, timeout: 90_000 });
   removeFirewallRule = (id: string) => this.request<FirewallStatus>(`/v1/firewall/rules?id=${enc(id)}`, { method: 'DELETE', timeout: 90_000 });
   readMeter = (kind: 'shelly' | 'tasmota', host: string) => this.get<{ watts: number }>(`/v1/energy/meter?kind=${kind}&host=${enc(host)}`, 12_000);
+
+  // ---------------------------------------------------------------- printer
+
+  printer = () => this.get<PrinterStatus>('/v1/printer', 25_000);
+  knownPrinters = () => this.get<KnownPrinter[]>('/v1/printer/known', 25_000);
+  setupPrinter = (body: PrinterSetup) => this.request<PrinterStatus>('/v1/printer', { method: 'PUT', body, timeout: 120_000 });
+  testPrinter = (host: string) => this.request<PrinterTest>('/v1/printer/test', { method: 'POST', body: { host }, timeout: 15_000 });
+  restartPrinter = () => this.request<{ ok: true }>('/v1/printer/restart', { method: 'POST', timeout: 90_000 });
+  printTestPage = () => this.request<{ spoolId: string }>('/v1/printer/testpage', { method: 'POST', timeout: 90_000 });
+  // Omzetten naar pdf kan even duren, en LibreOffice doet één bestand tegelijk.
+  addPrintFile = (name: string, stream: Readable) => this.request<PreparedFile>(`/v1/printer/files?name=${enc(name)}`, { method: 'POST', stream, contentType: 'application/octet-stream', timeout: 10 * 60_000 });
+  printPreview = (id: string) => this.raw(`/v1/printer/files/${enc(id)}`);
+  removePrintFile = (id: string) => this.request<{ ok: true }>(`/v1/printer/files/${enc(id)}`, { method: 'DELETE' });
+  printFile = (id: string, title: string, options: PrintOptions) => this.request<{ spoolId: string }>(`/v1/printer/files/${enc(id)}/print`, { method: 'POST', body: { title, options }, timeout: 90_000 });
+  printJobs = (ids: string[]) => this.request<SpoolJob[]>('/v1/printer/jobs', { method: 'POST', body: { ids }, timeout: 15_000 });
+  cancelPrint = (spoolId: string) => this.request<{ ok: true }>(`/v1/printer/jobs/${enc(spoolId)}`, { method: 'DELETE', timeout: 20_000 });
+
+  // ---------------------------------------------------------------- databases
+
+  databases = () => this.get<DbServerList>('/v1/databases', 60_000);
+  createDatabase = (body: NewDbInput) => this.request<CreatedDb>('/v1/databases', { method: 'POST', body, timeout: 60_000 });
+  tables = (server: string, database: string) => this.get<DbTable[]>(`/v1/databases/tables?server=${enc(server)}&database=${enc(database)}`, 60_000);
+  query = (body: QueryInput) => this.request<QueryResult>('/v1/databases/query', { method: 'POST', body, timeout: 60_000 });
+  dbBackups = () => this.get<DbBackup[]>('/v1/databases/backups', 15_000);
+  createDbBackup = (server: string, database: string) => this.request<Job>('/v1/databases/backups', { method: 'POST', body: { server, database }, timeout: 30_000 });
+  dbBackup = (id: string) => this.raw(`/v1/databases/backups/${enc(id)}`);
+  removeDbBackup = (id: string) => this.request<{ ok: true }>(`/v1/databases/backups/${enc(id)}`, { method: 'DELETE' });
+
+  // ---------------------------------------------------------------- apps
+
+  apps = () => this.get<AppList>('/v1/apps', 20_000);
+  appValues = (id: AppId) => this.get<Record<string, string>>(`/v1/apps/${id}/values`);
+  appSecrets = (id: AppId) => this.get<{ label: string; value: string }[]>(`/v1/apps/${id}/secrets`);
+  installApp = (id: AppId, body: InstallAppInput) => this.request<Job>(`/v1/apps/${id}`, { method: 'PUT', body, timeout: 30_000 });
+  appAction = (id: AppId, action: AppAction) => this.request<Job>(`/v1/apps/${id}/${action}`, { method: 'POST', timeout: 20_000 });
+  removeApp = (id: AppId, purge: boolean) => this.request<Job>(`/v1/apps/${id}?purge=${purge ? 1 : 0}`, { method: 'DELETE', timeout: 20_000 });
 
   job = (id: string, from = 0) => this.get<Job>(`/v1/jobs/${enc(id)}?from=${from}`);
 }

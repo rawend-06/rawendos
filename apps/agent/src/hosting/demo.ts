@@ -95,12 +95,24 @@ export class DemoRuntime implements Runtime {
     return projectName(basename(dir));
   }
 
+  /** Image en poorten van een dienst, met de waarden uit .env ingevuld (eenvoudig, genoeg voor de demo). */
+  private async details(dir: string, service: string) {
+    const file = await composeFile(dir);
+    const text = file ? await readFile(join(dir, file), 'utf8') : '';
+    const env = Object.fromEntries([...(await readFile(join(dir, '.env'), 'utf8').catch(() => '')).matchAll(/^([A-Z_]+)='?(.*?)'?$/gm)].map((m) => [m[1]!, m[2]!]));
+    const block = (text.split(new RegExp(`^ {2}${service}:\\s*$`, 'm'))[1] ?? '').split(/^ {0,2}\S/m)[0]!.replace(/\$\{([A-Z_]+)\}/g, (_, k: string) => env[k] ?? '');
+    return {
+      image: /^\s+image:\s*(\S+)/m.exec(block)?.[1] ?? null,
+      ports: [...block.matchAll(/^\s+- "(?:[\d.]+:)?(\d+):(\d+)(\/udp|\/tcp)?"/gm)].map((m) => `${m[1]}->${m[2]}${m[3] ?? '/tcp'}`),
+    };
+  }
+
   /** Leest de dienstnamen uit het compose-bestand (eenvoudig, genoeg voor de demo). */
   private async services(dir: string) {
     const file = await composeFile(dir);
     if (!file) return ['app'];
     const text = await readFile(join(dir, file), 'utf8');
-    const block = text.split(/^services:\s*$/m)[1] ?? '';
+    const block = (text.split(/^services:\s*$/m)[1] ?? '').split(/^volumes:/m)[0]!;
     const names = [...block.matchAll(/^ {2}([a-zA-Z0-9_-]+):\s*$/gm)].map((m) => m[1]!);
     return names.length ? names : ['app'];
   }
@@ -110,16 +122,18 @@ export class DemoRuntime implements Runtime {
     const services = await this.services(dir);
     log(`[demo] docker compose ${command} (${project})`);
     await wait(700);
+    if (command === 'pull') return log('[demo] Nieuwste versie gedownload');
     for (const service of services) {
       const name = `${project}-${service}-1`;
       let c = this.list.find((x) => x.name === name);
-      if (command === 'down') {
+      if (command === 'down' || command === 'purge') {
         if (c) this.list.splice(this.list.indexOf(c), 1);
         log(`[demo] Container ${name} verwijderd`);
         continue;
       }
       if (!c) {
-        c = base(name, `${project}-${service}`, [], 1.5, 90, project);
+        const { image, ports } = await this.details(dir, service);
+        c = base(name, image ?? `${project}-${service}`, ports, 1.5, 90, project);
         this.list.push(c);
         log(`[demo] Container ${name} aangemaakt`);
       }

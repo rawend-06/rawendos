@@ -16,9 +16,17 @@ import { DockerRuntime } from './hosting/docker';
 import { HostingError } from './hosting/files';
 import { hostingRoutes, match, readJson } from './hosting/routes';
 import { HostingService } from './hosting/service';
+import { AppStore } from './apps/service';
+import { appRoutes } from './apps/routes';
+import { DemoDatabases } from './databases/demo';
+import { databaseRoutes } from './databases/routes';
+import { Databases } from './databases/service';
 import { DemoNetwork } from './network/demo';
 import { LinuxNetwork } from './network/linux';
 import { networkRoutes } from './network/routes';
+import { DemoPrinter } from './printer/demo';
+import { LinuxPrinter } from './printer/linux';
+import { printerRoutes } from './printer/routes';
 
 /**
  * RawendOS-agent: draait op de server zelf (niet in Docker). Geeft de API systeemgegevens
@@ -66,11 +74,16 @@ const files = new FileManager(fileRoots, join(hostingCfg.dataDir, 'trash'), mode
 const terminal = new TerminalManager(mode === 'linux' ? 'linux' : 'demo', hostingCfg.homeDir);
 const maintenance =
   mode === 'linux' ? new LinuxMaintenance(hosting.jobs, runtime, hostingCfg.caddyContainer) : new DemoMaintenance(hosting.jobs, runtime, hostingCfg.caddyContainer);
+const dbDeps = { runtime, jobs: hosting.jobs, dataDir: hostingCfg.dataDir, roots: () => fileRoots };
 const routes = [
   ...hostingRoutes(hosting),
   ...adminRoutes({ files, terminal, maintenance, snapshot: () => collector.snapshot(), maxUpload: hostingCfg.maxUpload }),
   // Fase 5: netwerk, toestellen, firewall en stroommeters.
   ...networkRoutes(mode === 'linux' ? new LinuxNetwork(runtime) : new DemoNetwork()),
+  // Fase 6: printer, databases en apps. (Delen gebeurt volledig in de API.)
+  ...printerRoutes(mode === 'linux' ? new LinuxPrinter(hostingCfg.dataDir) : new DemoPrinter(hostingCfg.dataDir)),
+  ...databaseRoutes(mode === 'linux' ? new Databases(dbDeps) : new DemoDatabases(dbDeps)),
+  ...appRoutes(new AppStore(hosting)),
 ];
 
 /** Alleen-lezen systeemgegevens. */

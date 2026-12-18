@@ -1,18 +1,8 @@
 import { firewallRuleInputSchema, localHostSchema, macSchema } from '@rawendos/shared';
 import { HostingError } from '../hosting/files';
 import type { Handler, Route } from '../hosting/routes';
+import { check } from '../routing';
 import type { NetworkProvider } from './provider';
-
-interface Schema<T> {
-  safeParse(value: unknown): { success: true; data: T } | { success: false; error: { issues: { message: string }[] } };
-}
-
-/** De agent controleert alles zelf opnieuw: deze waarden gaan naar ufw en het netwerk. */
-function check<T>(schema: Schema<T>, value: unknown): T {
-  const r = schema.safeParse(value);
-  if (!r.success) throw new HostingError(r.error.issues[0]?.message ?? 'Ongeldige invoer.', 400, 'bad_request');
-  return r.data;
-}
 
 export function networkRoutes(net: NetworkProvider): Route[] {
   const r = (method: string, path: string, handler: Handler): Route => ({ method, pattern: new RegExp(`^${path}$`), handler });

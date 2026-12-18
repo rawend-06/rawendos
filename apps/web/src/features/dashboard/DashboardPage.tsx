@@ -16,6 +16,7 @@ import { ContainersWidget, WebsitesWidget } from '@/features/hosting/widgets';
 import { CoresWidget, DisksWidget, NetworkWidget, ServerWidget, SystemWidget } from '@/features/server/widgets';
 import { DevicesWidget, EnergyWidget, InternetWidget, SecurityWidget, SpeedWidget } from '@/features/network/widgets';
 import { CountdownsWidget, QuickNoteWidget, TasksWidget, TodayWidget } from '@/features/personal/widgets';
+import { PrinterWidget } from '@/features/printer/widgets';
 import { cn } from '@/lib/cn';
 import { greeting, longDate } from '@/lib/format';
 import { CustomizeDialog } from './CustomizeDialog';
@@ -42,6 +43,7 @@ const widgets: Widget[] = [
   { id: 'devices', admin: true, title: 'Apparaten', description: 'Wie er online is, en computers aanzetten', defaultSize: 'normal', defaultVisible: false, render: () => <DevicesWidget /> },
   { id: 'security', admin: true, title: 'Beveiliging', description: 'Firewall en wat er tegengehouden werd', defaultSize: 'normal', defaultVisible: false, render: () => <SecurityWidget /> },
   { id: 'energy', admin: true, title: 'Energie', description: 'Verbruik en kostprijs', defaultSize: 'normal', defaultVisible: false, render: () => <EnergyWidget /> },
+  { id: 'printer', title: 'Printer', description: 'Toner, papier en wat er nog afgedrukt wordt', defaultSize: 'normal', defaultVisible: false, render: () => <PrinterWidget /> },
   { id: 'disks', admin: true, title: 'Opslag', description: 'Ruimte op je schijven', defaultSize: 'normal', defaultVisible: false, render: () => <DisksWidget /> },
   { id: 'system', admin: true, title: 'Systeem', description: 'Wat er in je server zit', defaultSize: 'normal', defaultVisible: false, render: () => <SystemWidget /> },
   { id: 'cores', admin: true, title: 'Per kern', description: 'Elke processorkern apart', defaultSize: 'normal', defaultVisible: false, render: () => <CoresWidget /> },
@@ -194,7 +196,7 @@ const phases = [
   { n: 6, title: 'Uitbreidingen', text: 'Databases, apps, printer, delen' },
   { n: 7, title: 'Afwerking', text: 'Meldingen, synchronisatie, live zetten' },
 ];
-const CURRENT_PHASE = 5;
+const CURRENT_PHASE = 6;
 const CAPACITY = 6;
 
 function PlanWidget() {

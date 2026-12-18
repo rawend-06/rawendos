@@ -90,5 +90,5 @@ Instellingen staan in `apps/api/.env.example` en `apps/agent/.env.example`.
 | 3 | Beheer: bestanden, terminal, onderhoud | klaar |
 | 4 | Persoonlijke hub: agenda, morgen, taken, notities, aftellen, uitgaven en sparen, quick-add | klaar |
 | 5 | Netwerk: netwerk, apparaten, Wake-on-LAN, firewall, energie | klaar |
-| 6 | Uitbreidingen: databases, apps-winkel, printer, delen | |
+| 6 | Uitbreidingen: databases, apps-winkel, printer, delen | klaar |
 | 7 | Afwerking: meldingen, passkeys, gsm-synchronisatie, installatie op de server | |

@@ -123,7 +123,38 @@ const devicesRoute = createRoute({ getParentRoute: () => appRoute, path: '/appar
 const firewallRoute = createRoute({ getParentRoute: () => appRoute, path: '/firewall', beforeLoad: guard(navItem('firewall')), component: lazyRouteComponent(() => import('@/features/firewall/FirewallPage'), 'FirewallPage') });
 const energyRoute = createRoute({ getParentRoute: () => appRoute, path: '/energie', beforeLoad: guard(navItem('energy')), component: lazyRouteComponent(() => import('@/features/energy/EnergyPage'), 'EnergyPage') });
 
-const built = new Set(['overview', 'settings', 'server', 'notifications', 'websites', 'containers', 'files', 'terminal', 'agenda', 'tomorrow', 'tasks', 'notes', 'countdowns', 'expenses', 'network', 'devices', 'firewall', 'energy']);
+// Fase 6: delen, printer (voor iedereen), databases en apps (beheerder).
+const idParam = (v: unknown) => (typeof v === 'string' && /^[\w-]{1,64}$/.test(v) ? v : undefined);
+const shareRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/delen',
+  // `shared=1` komt van het deelmenu op Android, zie public/share-target.js.
+  validateSearch: (s: Record<string, unknown>): { open?: string; shared?: boolean } => ({ open: idParam(s.open), shared: s.shared ? true : undefined }),
+  component: lazyRouteComponent(() => import('@/features/share/SharePage'), 'SharePage'),
+});
+const printerRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/printer',
+  validateSearch: (s: Record<string, unknown>): { share?: string } => ({ share: idParam(s.share) }),
+  component: lazyRouteComponent(() => import('@/features/printer/PrinterPage'), 'PrinterPage'),
+});
+const databasesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/databases',
+  beforeLoad: guard(navItem('databases')),
+  validateSearch: (s: Record<string, unknown>): { server?: string; db?: string } => ({ server: typeof s.server === 'string' ? s.server : undefined, db: typeof s.db === 'string' ? s.db : undefined }),
+  component: lazyRouteComponent(() => import('@/features/databases/DatabasesPage'), 'DatabasesPage'),
+});
+const appsRoute = createRoute({ getParentRoute: () => appRoute, path: '/apps', beforeLoad: guard(navItem('apps')), component: lazyRouteComponent(() => import('@/features/apps/AppsPage'), 'AppsPage') });
+
+/** Openbare link naar een gedeeld bestand: zonder inloggen. */
+const publicShareRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/d/$token',
+  component: lazyRouteComponent(() => import('@/features/share/PublicSharePage'), 'PublicSharePage'),
+});
+
+const built = new Set(['overview', 'settings', 'server', 'notifications', 'websites', 'containers', 'files', 'terminal', 'agenda', 'tomorrow', 'tasks', 'notes', 'countdowns', 'expenses', 'network', 'devices', 'firewall', 'energy', 'share', 'printer', 'databases', 'apps']);
 
 // Onderdelen uit latere fases krijgen voorlopig een "komt eraan"-pagina.
 const comingSoonRoutes = navItems
@@ -140,7 +171,8 @@ const comingSoonRoutes = navItems
 const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
-  appRoute.addChildren([dashboardRoute, settingsRoute, serverRoute, notificationsRoute, websitesRoute, containersRoute, filesRoute, terminalRoute, agendaRoute, tomorrowRoute, tasksRoute, notesRoute, countdownsRoute, expensesRoute, networkRoute, devicesRoute, firewallRoute, energyRoute, ...comingSoonRoutes]),
+  publicShareRoute,
+  appRoute.addChildren([dashboardRoute, settingsRoute, serverRoute, notificationsRoute, websitesRoute, containersRoute, filesRoute, terminalRoute, agendaRoute, tomorrowRoute, tasksRoute, notesRoute, countdownsRoute, expensesRoute, networkRoute, devicesRoute, firewallRoute, energyRoute, shareRoute, printerRoute, databasesRoute, appsRoute, ...comingSoonRoutes]),
 ]);
 
 export function createAppRouter(queryClient: QueryClient) {

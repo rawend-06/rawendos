@@ -348,6 +348,58 @@ const migrations: string[] = [
   CREATE INDEX energy_hours_hour ON energy_hours(hour);
   INSERT INTO energy_meters (name, kind, watts, max_watts) VALUES ('Server', 'estimate', 25, 90);
   `,
+  // 7: fase 6 - delen en printer
+  `
+  CREATE INDEX clips_user ON clips(user_id, created_at);
+  CREATE TABLE shares (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    type TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    token TEXT NOT NULL UNIQUE,
+    expires_at INTEGER,
+    stopped INTEGER NOT NULL DEFAULT 0,
+    views INTEGER NOT NULL DEFAULT 0,
+    downloads INTEGER NOT NULL DEFAULT 0,
+    last_viewed_at INTEGER,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX shares_user ON shares(user_id, created_at);
+  -- Deelsleutels voor de iPhone-opdracht: alleen de sha256 wordt bewaard.
+  CREATE TABLE share_keys (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    hash TEXT NOT NULL UNIQUE,
+    created_at INTEGER NOT NULL,
+    last_used_at INTEGER
+  );
+  -- Geen verwijzing naar users: zo blijft bekend welke bestanden op de agent nog weg moeten.
+  CREATE TABLE print_files (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    pages INTEGER,
+    size INTEGER NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE print_jobs (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    file_id TEXT,
+    name TEXT NOT NULL,
+    options TEXT NOT NULL,
+    pages INTEGER,
+    spool_id TEXT NOT NULL,
+    state TEXT NOT NULL,
+    error TEXT,
+    created_at INTEGER NOT NULL,
+    finished_at INTEGER
+  );
+  CREATE INDEX print_jobs_user ON print_jobs(user_id, created_at);
+  `,
 ];
 
 export function migrate(sqlite: Database.Database): void {

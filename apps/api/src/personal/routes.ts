@@ -35,6 +35,8 @@ import {
 import { isAdmin } from '../auth/plugin';
 import { badRequest, notFound, parse } from '../lib/http';
 import type { SiteStore } from '../hosting/store';
+import type { DatabaseIndex } from '../databases/routes';
+import type { ShareStore } from '../share/store';
 import type { NetworkStore } from '../network/store';
 import { geocode } from './fetch';
 import { parseIcs, toIcs } from './ics';
@@ -47,9 +49,9 @@ const user = (req: FastifyRequest) => req.auth!.user.id;
 /** Bestandsnaam veilig maken voor een download. */
 const fileName = (name: string) => name.replace(/[^\p{L}\p{N} _.-]+/gu, '').trim().slice(0, 60) || 'agenda';
 
-export function personalRoutes(app: FastifyInstance, deps: { personal: PersonalService; sites: SiteStore; network: NetworkStore }) {
+export function personalRoutes(app: FastifyInstance, deps: { personal: PersonalService; sites: SiteStore; network: NetworkStore; shares: ShareStore; databases: DatabaseIndex }) {
   const { personal } = deps;
-  const { agenda, tasks, notes, countdowns, expenses, savings, dayItems, clips } = personal;
+  const { agenda, tasks, notes, countdowns, expenses, savings, dayItems } = personal;
   const { sqlite } = personal;
 
   // ---------------------------------------------------------------- agenda's
@@ -321,14 +323,9 @@ export function personalRoutes(app: FastifyInstance, deps: { personal: PersonalS
       .send(csv);
   });
 
-  // ---------------------------------------------------------------- gedeeld klembord (de pagina Delen volgt in fase 6)
-
-  app.get('/api/clips', (req) => clips.list(user(req)));
-  app.post('/api/clips', { bodyLimit: 512 * 1024 }, (req) => clips.add(user(req), parse(z.object({ text: z.string().min(1).max(200_000) }), req.body).text));
-
   // ---------------------------------------------------------------- zoeken (Ctrl+K)
 
-  app.get('/api/search', (req) => {
+  app.get('/api/search', async (req) => {
     const { q } = parse(z.object({ q: z.string().trim().min(2).max(100) }), req.query);
     const userId = user(req);
     const euro = (c: number) => `€ ${(c / 100).toFixed(2).replace('.', ',')}`;
@@ -339,6 +336,7 @@ export function personalRoutes(app: FastifyInstance, deps: { personal: PersonalS
       ...notes.search(userId, q).map((n) => ({ kind: 'note' as const, id: n.id, title: n.title || n.content.split('\n')[0]!.replace(/^[#\-*\s[\]x]+/, '').slice(0, 80) || 'Notitie', detail: 'Notitie', date: null })),
       ...expenses.search(userId, q).map((e) => ({ kind: 'expense' as const, id: e.id, title: e.description || 'Uitgave', detail: `${euro(e.amount)} · ${nl(e.date)}`, date: e.date })),
       ...countdowns.search(userId, q).map((c) => ({ kind: 'countdown' as const, id: c.id, title: c.title, detail: `Aftellen tot ${nl(c.date)}`, date: c.date })),
+      ...deps.shares.search(userId, q).map((f) => ({ kind: 'share' as const, id: f.id, title: f.name, detail: 'Gedeeld bestand', date: null })),
     ];
     if (isAdmin(req)) {
       const needle = q.toLowerCase();
@@ -351,6 +349,7 @@ export function personalRoutes(app: FastifyInstance, deps: { personal: PersonalS
       for (const d of deps.network.devices(null).filter((d) => [d.name, d.hostname, d.ip, d.mac].some((v) => v?.toLowerCase().includes(needle))).slice(0, 5)) {
         hits.push({ kind: 'device', id: d.mac, title: deviceTitle(d), detail: d.ip ?? d.mac, date: null });
       }
+      for (const d of await deps.databases.search(q)) hits.push({ kind: 'database', id: JSON.stringify([d.server, d.name]), title: d.short, detail: `Database · ${d.label}`, date: null });
     }
     return hits;
   });

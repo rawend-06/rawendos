@@ -376,7 +376,7 @@ export const dayItemsSchema = z.object({ items: z.array(checkItemSchema).max(100
 // ---------------------------------------------------------------- zoeken
 
 export interface SearchHit {
-  kind: 'event' | 'task' | 'note' | 'expense' | 'countdown' | 'site' | 'device';
+  kind: 'event' | 'task' | 'note' | 'expense' | 'countdown' | 'site' | 'device' | 'share' | 'database';
   id: string;
   title: string;
   detail: string;

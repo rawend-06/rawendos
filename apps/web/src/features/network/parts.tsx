@@ -56,7 +56,7 @@ export const LoadError = ({ error }: { error: unknown }) => (
   <p className="rounded-2xl border border-dashed border-line px-4 py-6 text-center text-[13px] text-muted">{errorMessage(error)}</p>
 );
 
-export const MoreLink = ({ to, children }: { to: '/netwerk' | '/apparaten' | '/firewall' | '/energie'; children: ReactNode }) => (
+export const MoreLink = ({ to, children }: { to: '/netwerk' | '/apparaten' | '/firewall' | '/energie' | '/printer' | '/apps'; children: ReactNode }) => (
   <Link to={to} className="flex h-8 shrink-0 items-center gap-1 rounded-full bg-accent-soft px-3 text-[12.5px] font-medium text-accent hover:bg-accent hover:text-white">
     {children} <ArrowRight className="size-3.5" />
   </Link>

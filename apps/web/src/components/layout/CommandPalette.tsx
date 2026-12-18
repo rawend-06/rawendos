@@ -6,6 +6,7 @@ import {
   Boxes,
   CalendarDays,
   CalendarPlus,
+  Database,
   Globe,
   Hourglass,
   Keyboard,
@@ -18,11 +19,12 @@ import {
   NotebookPen,
   Plus,
   Search,
+  Share2,
   Sun,
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { parseQuickAdd, quickKinds, todayLocal, type ContainerList, type QuickKind, type SearchHit } from '@rawendos/shared';
 import { useUser } from '@/features/auth/queries';
@@ -45,9 +47,9 @@ interface Props {
 
 const kindIcon: Record<QuickKind, LucideIcon> = { event: CalendarPlus, task: ListPlus, note: NotebookPen, expense: Wallet, countdown: Hourglass };
 const kindTone: Record<QuickKind, Tone> = { event: 'blue', task: 'green', note: 'amber', expense: 'teal', countdown: 'pink' };
-const hitIcon: Record<SearchHit['kind'], LucideIcon> = { event: CalendarDays, task: ListChecks, note: NotebookPen, expense: Wallet, countdown: Hourglass, site: Globe, device: MonitorSmartphone };
-const hitTone: Record<SearchHit['kind'], Tone> = { event: 'blue', task: 'green', note: 'amber', expense: 'teal', countdown: 'pink', site: 'violet', device: 'blue' };
-const hitLabel: Record<SearchHit['kind'], string> = { event: 'Afspraken', task: 'Taken', note: 'Notities', expense: 'Uitgaven', countdown: 'Aftellen', site: 'Websites', device: 'Apparaten' };
+const hitIcon: Record<SearchHit['kind'], LucideIcon> = { event: CalendarDays, task: ListChecks, note: NotebookPen, expense: Wallet, countdown: Hourglass, site: Globe, device: MonitorSmartphone, share: Share2, database: Database };
+const hitTone: Record<SearchHit['kind'], Tone> = { event: 'blue', task: 'green', note: 'amber', expense: 'teal', countdown: 'pink', site: 'violet', device: 'blue', share: 'blue', database: 'blue' };
+const hitLabel: Record<SearchHit['kind'], string> = { event: 'Afspraken', task: 'Taken', note: 'Notities', expense: 'Uitgaven', countdown: 'Aftellen', site: 'Websites', device: 'Apparaten', share: 'Gedeeld', database: 'Databases' };
 
 /**
  * Ctrl+K: alles doorzoeken én snel iets toevoegen.
@@ -99,21 +101,50 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts, mode = 'se
 
   // Typ je een paginanaam ("agenda"), dan komt de pagina eerst en toevoegen erna.
   const pageFirst = !!parsed && !parsed.explicit && navGroups.some((g) => g.items.some((i) => normalize(i.label).startsWith(normalize(q))));
+  // Vindt de server iets, dan staat dat boven toevoegen, behalve bij "taak …" en dergelijke.
+  const hitsFirst = !!parsed && !parsed.explicit && (hits.data?.length ?? 0) > 0;
+
+  // We filteren en ordenen zelf (zie matches); dan klopt de volgorde ook als er later resultaten bijkomen.
+  const pages = navGroups
+    .map((g) => ({ label: g.label, items: matches(g.items, q, (i) => i.label, (i) => [i.description, ...i.features]) }))
+    .filter((g) => g.items.length)
+    .sort((a, b) => b.items[0]!.score - a.items[0]!.score);
+
+  const allActions: { label: string; words: string[]; icon: LucideIcon; act: () => void; hint?: string }[] = [
+    { label: 'Licht thema', words: ['thema', 'weergave'], icon: Sun, act: () => setPreference('light') },
+    { label: 'Donker thema', words: ['thema', 'weergave', 'nacht'], icon: Moon, act: () => setPreference('dark') },
+    { label: 'Thema zoals het toestel', words: ['systeem', 'automatisch'], icon: Monitor, act: () => setPreference('system') },
+    { label: 'Alle sneltoetsen', words: ['toetsenbord', 'shortcuts'], icon: Keyboard, act: onShowShortcuts, hint: '?' },
+    { label: 'Uitloggen', words: ['afmelden'], icon: LogOut, act: () => logout.mutate() },
+  ];
+  const actions = matches(allActions, q, (a) => a.label, (a) => a.words);
+
+  // Altijd het bovenste resultaat kiezen, tot je zelf met de pijltjes of de muis iets anders kiest.
+  const list = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  const [selected, setSelected] = useState('');
+  useEffect(() => {
+    moved.current = false;
+  }, [q, open]);
+  useEffect(() => {
+    if (moved.current || !open) return;
+    setSelected(list.current?.querySelector('[cmdk-item]')?.getAttribute('data-value') ?? '');
+  }, [q, open, hits.data, containers.data, hitsFirst, pageFirst]);
+
   const addGroup = parsed ? (
-    <Command.Group heading="Toevoegen" forceMount>
+    <Command.Group heading="Toevoegen">
                 {kinds.map((kind, i) => {
                   const missing = quickMissing(parsed, kind);
                   const Icon = kindIcon[kind];
                   return (
                     <PaletteItem
                       key={kind}
-                      forceMount
-                      value={`__add${pageFirst ? 'late' : (hits.data?.length ?? 0) > 0 ? 'mid' : ''}_${i}_${kind}`}
+                      value={`__add_${kind}`}
                       icon={Icon}
                       tone={kindTone[kind]}
                       dimmed={!!missing}
                       onSelect={() => !missing && void add(kind)}
-                      trailing={i === 0 && !missing ? <Kbd className="hidden sm:inline-grid">Enter</Kbd> : undefined}
+                      trailing={i === 0 && !missing && !hitsFirst && !pageFirst ? <Kbd className="max-sm:hidden">Enter</Kbd> : undefined}
                     >
                       <span className="font-medium text-fg">{quickKindLabel[kind]}:</span> {parsed.title || (kind === 'expense' ? 'uitgave' : '…')}
                       <span className="ml-2 text-[12.5px] text-subtle">{missing ?? quickSummary(parsed, kind)}</span>
@@ -131,7 +162,11 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts, mode = 'se
       else if (h.kind === 'expense') void navigate({ to: '/uitgaven', search: { month: h.date?.slice(0, 7) } });
       else if (h.kind === 'countdown') void navigate({ to: '/aftellen' });
       else if (h.kind === 'device') void navigate({ to: '/apparaten' });
-      else void navigate({ to: '/websites' });
+      else if (h.kind === 'share') void navigate({ to: '/delen', search: { open: h.id } });
+      else if (h.kind === 'database') {
+        const [server, db] = JSON.parse(h.id) as [string, string];
+        void navigate({ to: '/databases', search: { server, db } });
+      } else void navigate({ to: '/websites' });
     });
 
   const run = (fn: () => void) => {
@@ -141,7 +176,7 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts, mode = 'se
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Zoeken" bare position="top" className="sm:w-[min(92vw,38rem)]">
-      <Command label="Zoeken in RawendOS" loop filter={scoreMatch} shouldFilter className="flex min-h-0 flex-col">
+      <Command label="Zoeken in RawendOS" loop shouldFilter={false} value={selected} onValueChange={setSelected} onKeyDown={(e) => (moved.current ||= /^(Arrow(Up|Down)|Home|End)$/.test(e.key))} onPointerMove={() => (moved.current = true)} className="flex min-h-0 flex-col">
         <div className="flex items-center gap-3 border-b border-line px-5">
           {mode === 'add' ? <Plus className="size-[18px] shrink-0 text-accent" /> : <Search className="size-[18px] shrink-0 text-subtle" />}
           <Command.Input
@@ -151,17 +186,17 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts, mode = 'se
             placeholder={mode === 'add' ? 'bv. morgen 14u tandarts @Gent, €12 frituur, taak brood kopen…' : 'Zoek of typ iets om toe te voegen…'}
             className="h-14 w-full bg-transparent text-[15px] text-fg outline-none placeholder:text-subtle"
           />
-          <Kbd className="hidden sm:inline-grid">Esc</Kbd>
+          <Kbd className="max-sm:hidden">Esc</Kbd>
         </div>
-        <Command.List className="max-h-[min(60vh,26rem)] overflow-y-auto overscroll-contain p-2 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-subtle [&_[cmdk-group-heading]]:uppercase">
+        <Command.List ref={list} className="max-h-[min(60vh,26rem)] overflow-y-auto overscroll-contain p-2 [&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:pt-3 [&_[cmdk-group-heading]]:pb-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-subtle [&_[cmdk-group-heading]]:uppercase">
           {!parsed && <Command.Empty className="px-3 py-10 text-center text-sm text-muted">Niets gevonden.</Command.Empty>}
 
-          {parsed && !pageFirst && addGroup}
+          {parsed && !pageFirst && !hitsFirst && addGroup}
 
           {[...grouped].map(([kind, list]) => (
-            <Command.Group key={kind} heading={hitLabel[kind]} forceMount>
+            <Command.Group key={kind} heading={hitLabel[kind]}>
               {list.slice(0, 6).map((h) => (
-                <PaletteItem key={`${kind}-${h.id}`} forceMount value={`__hit_${h.id}`} icon={hitIcon[kind]} tone={hitTone[kind]} onSelect={() => openHit(h)} trailing={<span className="hidden max-w-[40%] truncate text-[12px] text-subtle sm:block">{h.detail}</span>}>
+                <PaletteItem key={`${kind}-${h.id}`} value={`__hit_${kind}_${h.id}`} icon={hitIcon[kind]} tone={hitTone[kind]} onSelect={() => openHit(h)} trailing={<span className="hidden max-w-[40%] truncate text-[12px] text-subtle sm:block">{h.detail}</span>}>
                   {h.title}
                 </PaletteItem>
               ))}
@@ -169,28 +204,29 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts, mode = 'se
           ))}
 
           {foundContainers.length > 0 && (
-            <Command.Group heading="Containers" forceMount>
+            <Command.Group heading="Containers">
               {foundContainers.map((c) => (
-                <PaletteItem key={c.id} forceMount value={`__ct_${c.id}`} icon={Boxes} tone="cyan" onSelect={() => run(() => void navigate({ to: '/containers' }))} trailing={<span className="hidden text-[12px] text-subtle sm:block">{c.status}</span>}>
+                <PaletteItem key={c.id} value={`__ct_${c.id}`} icon={Boxes} tone="cyan" onSelect={() => run(() => void navigate({ to: '/containers' }))} trailing={<span className="hidden text-[12px] text-subtle sm:block">{c.status}</span>}>
                   {c.name}
                 </PaletteItem>
               ))}
             </Command.Group>
           )}
 
-          {navGroups.map((group) => (
+          {parsed && !pageFirst && hitsFirst && addGroup}
+
+          {pages.map((group) => (
             <Command.Group key={group.label} heading={group.label}>
-              {group.items.map((item) => (
+              {group.items.map(({ item }) => (
                 <PaletteItem
                   key={item.id}
                   value={item.label}
-                  keywords={[item.description, ...item.features]}
                   icon={item.icon}
                   tone={item.tone}
                   onSelect={() => run(() => void navigate({ to: item.path }))}
                   trailing={
                     <span className="flex items-center gap-2">
-                      {item.phase > 5 && <Badge className="hidden sm:inline-flex">fase {item.phase}</Badge>}
+                      {item.phase > 6 && <Badge className="max-sm:hidden">fase {item.phase}</Badge>}
                       <span className="hidden items-center gap-1 sm:flex">
                         <Kbd>g</Kbd>
                         <Kbd>{item.key}</Kbd>
@@ -206,28 +242,15 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts, mode = 'se
 
           {parsed && pageFirst && addGroup}
 
-          <Command.Group heading="Acties">
-            <PaletteItem value="Licht thema" keywords={['thema', 'weergave']} icon={Sun} onSelect={() => run(() => setPreference('light'))}>
-              Licht thema
-            </PaletteItem>
-            <PaletteItem value="Donker thema" keywords={['thema', 'weergave', 'nacht']} icon={Moon} onSelect={() => run(() => setPreference('dark'))}>
-              Donker thema
-            </PaletteItem>
-            <PaletteItem value="Thema zoals het toestel" keywords={['systeem', 'automatisch']} icon={Monitor} onSelect={() => run(() => setPreference('system'))}>
-              Thema zoals het toestel
-            </PaletteItem>
-            <PaletteItem
-              value="Alle sneltoetsen" keywords={['toetsenbord', 'shortcuts']}
-              icon={Keyboard}
-              onSelect={() => run(onShowShortcuts)}
-              trailing={<Kbd className="hidden sm:inline-grid">?</Kbd>}
-            >
-              Alle sneltoetsen
-            </PaletteItem>
-            <PaletteItem value="Uitloggen" keywords={['afmelden']} icon={LogOut} onSelect={() => run(() => logout.mutate())}>
-              Uitloggen
-            </PaletteItem>
-          </Command.Group>
+          {actions.length > 0 && (
+            <Command.Group heading="Acties">
+              {actions.map(({ item: a }) => (
+                <PaletteItem key={a.label} value={`__do_${a.label}`} icon={a.icon} onSelect={() => run(a.act)} trailing={a.hint && <Kbd className="max-sm:hidden">{a.hint}</Kbd>}>
+                  {a.label}
+                </PaletteItem>
+              ))}
+            </Command.Group>
+          )}
         </Command.List>
       </Command>
     </Dialog>
@@ -242,12 +265,6 @@ const normalize = (text: string) =>
 
 /** Woorden in de naam wegen het zwaarst; uitleg en kenmerken tellen minder mee. */
 function scoreMatch(value: string, search: string, keywords: string[] = []): number {
-  // Toevoegen en zoekresultaten van de server staan er altijd (forceMount), in vaste volgorde:
-  // eerst toevoegen (de beste gok bovenaan), dan pagina's; vindt de server iets, dan dat eerst.
-  if (value.startsWith('__addlate_')) return 0.2 - Number(value.split('_')[2]) * 0.01;
-  if (value.startsWith('__addmid_')) return 1.5 - Number(value.split('_')[2]) * 0.01;
-  if (value.startsWith('__add_')) return 3 - Number(value.split('_')[2]) * 0.01;
-  if (value.startsWith('__')) return 2;
   const q = normalize(search.trim());
   if (!q) return 1;
   const name = normalize(value);
@@ -260,34 +277,36 @@ function scoreMatch(value: string, search: string, keywords: string[] = []): num
   return 0;
 }
 
+/** Wat bij de zoektekst past, het beste eerst. */
+function matches<T>(items: readonly T[], search: string, name: (i: T) => string, keywords: (i: T) => string[] = () => []) {
+  return items
+    .map((item) => ({ item, score: scoreMatch(name(item), search, keywords(item)) }))
+    .filter((m) => m.score > 0)
+    .sort((a, b) => b.score - a.score);
+}
+
 function PaletteItem({
   value,
-  keywords,
   icon: Icon,
   tone = 'slate',
   onSelect,
   trailing,
   children,
-  forceMount,
   dimmed,
 }: {
   value: string;
-  keywords?: string[];
   icon: LucideIcon;
   tone?: Tone;
   onSelect: () => void;
   trailing?: ReactNode;
   children: ReactNode;
-  forceMount?: boolean;
   /** Zichtbaar maar (nog) niet te kiezen. */
   dimmed?: boolean;
 }) {
   return (
     <Command.Item
       value={value}
-      keywords={keywords}
       onSelect={onSelect}
-      forceMount={forceMount}
       aria-disabled={dimmed || undefined}
       className={cn('group flex h-12 cursor-pointer items-center gap-3 rounded-[14px] px-2.5 text-[14px] text-muted transition-colors duration-100 data-[selected=true]:bg-surface-solid data-[selected=true]:text-fg data-[selected=true]:shadow-[inset_0_0_0_1px_var(--line-strong)]', dimmed && 'cursor-default opacity-55')}
     >
