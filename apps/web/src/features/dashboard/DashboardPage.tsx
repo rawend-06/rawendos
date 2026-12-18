@@ -14,6 +14,7 @@ import { NotificationList } from '@/features/notifications/NotificationList';
 import { useNotifications } from '@/features/notifications/queries';
 import { ContainersWidget, WebsitesWidget } from '@/features/hosting/widgets';
 import { CoresWidget, DisksWidget, NetworkWidget, ServerWidget, SystemWidget } from '@/features/server/widgets';
+import { DevicesWidget, EnergyWidget, InternetWidget, SecurityWidget, SpeedWidget } from '@/features/network/widgets';
 import { CountdownsWidget, QuickNoteWidget, TasksWidget, TodayWidget } from '@/features/personal/widgets';
 import { cn } from '@/lib/cn';
 import { greeting, longDate } from '@/lib/format';
@@ -36,6 +37,11 @@ const widgets: Widget[] = [
   { id: 'quick', title: 'Snel doen', description: 'Acties en snelkoppelingen', defaultSize: 'normal', render: () => <QuickWidget /> },
   { id: 'notifications', title: 'Meldingen', description: 'Je laatste meldingen', defaultSize: 'normal', render: () => <NotificationsWidget /> },
   { id: 'network', admin: true, title: 'Netwerk live', description: 'Verkeer binnen en buiten', defaultSize: 'normal', render: () => <NetworkWidget /> },
+  { id: 'internet', admin: true, title: 'Internet', description: 'Verbinding, ping en verkeer van vandaag', defaultSize: 'normal', defaultVisible: false, render: () => <InternetWidget /> },
+  { id: 'speedtest', admin: true, title: 'Snelheidstest', description: 'Je internetsnelheid testen', defaultSize: 'normal', defaultVisible: false, render: () => <SpeedWidget /> },
+  { id: 'devices', admin: true, title: 'Apparaten', description: 'Wie er online is, en computers aanzetten', defaultSize: 'normal', defaultVisible: false, render: () => <DevicesWidget /> },
+  { id: 'security', admin: true, title: 'Beveiliging', description: 'Firewall en wat er tegengehouden werd', defaultSize: 'normal', defaultVisible: false, render: () => <SecurityWidget /> },
+  { id: 'energy', admin: true, title: 'Energie', description: 'Verbruik en kostprijs', defaultSize: 'normal', defaultVisible: false, render: () => <EnergyWidget /> },
   { id: 'disks', admin: true, title: 'Opslag', description: 'Ruimte op je schijven', defaultSize: 'normal', defaultVisible: false, render: () => <DisksWidget /> },
   { id: 'system', admin: true, title: 'Systeem', description: 'Wat er in je server zit', defaultSize: 'normal', defaultVisible: false, render: () => <SystemWidget /> },
   { id: 'cores', admin: true, title: 'Per kern', description: 'Elke processorkern apart', defaultSize: 'normal', defaultVisible: false, render: () => <CoresWidget /> },
@@ -188,7 +194,7 @@ const phases = [
   { n: 6, title: 'Uitbreidingen', text: 'Databases, apps, printer, delen' },
   { n: 7, title: 'Afwerking', text: 'Meldingen, synchronisatie, live zetten' },
 ];
-const CURRENT_PHASE = 4;
+const CURRENT_PHASE = 5;
 const CAPACITY = 6;
 
 function PlanWidget() {

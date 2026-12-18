@@ -23,6 +23,9 @@ import { layoutRoutes } from './layout/routes';
 import { AgentClient } from './metrics/agent-client';
 import { MetricsHub } from './metrics/hub';
 import { metricsRoutes } from './metrics/routes';
+import { networkRoutes } from './network/routes';
+import { NetworkService } from './network/service';
+import { NetworkStore } from './network/store';
 import { notificationRoutes } from './notifications/routes';
 import { personalRoutes } from './personal/routes';
 import { PersonalService } from './personal/service';
@@ -122,9 +125,17 @@ export async function buildApp(overrides: Partial<Config> = {}) {
     app.addHook('preClose', async () => monitor.stop());
   }
 
+  // Fase 5: thuisnetwerk, toestellen, firewall en energie.
+  const network = new NetworkService(new NetworkStore(sqlite), agent, hub, notifications, config.timeZone);
+  networkRoutes(app, { service: network, confirm, sites: siteStore });
+  if (config.env !== 'test') {
+    app.addHook('onReady', async () => network.start());
+    app.addHook('preClose', async () => network.stop());
+  }
+
   // Fase 4: persoonlijke hub (agenda, taken, notities, aftellen, uitgaven).
   const personal = new PersonalService(sqlite, notifications, config.timeZone);
-  personalRoutes(app, { personal, sites: siteStore });
+  personalRoutes(app, { personal, sites: siteStore, network: network.store });
   if (config.env !== 'test') {
     const admins = () => new Set(authService.adminIds());
     app.addHook('onReady', async () => personal.start((id) => admins().has(id)));
@@ -157,5 +168,5 @@ export async function buildApp(overrides: Partial<Config> = {}) {
     return reply.header('Cache-Control', 'no-cache').sendFile('index.html');
   });
 
-  return { app, config, db, sqlite, notifications, hub, siteStore, monitor, hosting, confirm, personal };
+  return { app, config, db, sqlite, notifications, hub, siteStore, monitor, hosting, confirm, personal, network };
 }

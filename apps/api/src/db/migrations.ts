@@ -289,6 +289,65 @@ const migrations: string[] = [
     at INTEGER NOT NULL
   );
   `,
+
+  // 6: thuisnetwerk, toestellen en energie (fase 5)
+  `
+  CREATE TABLE app_settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+  CREATE TABLE traffic_days (
+    day TEXT PRIMARY KEY,
+    rx INTEGER NOT NULL,
+    tx INTEGER NOT NULL
+  );
+  CREATE TABLE ping_samples (
+    t INTEGER PRIMARY KEY,
+    gateway REAL,
+    internet REAL,
+    loss REAL NOT NULL
+  );
+  CREATE TABLE speedtests (
+    id INTEGER PRIMARY KEY,
+    t INTEGER NOT NULL,
+    down REAL NOT NULL,
+    up REAL NOT NULL,
+    ping REAL NOT NULL,
+    source TEXT NOT NULL
+  );
+  CREATE TABLE devices (
+    mac TEXT PRIMARY KEY,
+    ip TEXT,
+    hostname TEXT,
+    vendor TEXT,
+    name TEXT,
+    kind TEXT NOT NULL DEFAULT 'other',
+    wol INTEGER NOT NULL DEFAULT 0,
+    is_new INTEGER NOT NULL DEFAULT 0,
+    first_seen INTEGER NOT NULL,
+    last_seen INTEGER
+  );
+  CREATE TABLE energy_meters (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    host TEXT,
+    watts REAL,
+    max_watts REAL,
+    hours_per_day REAL,
+    active INTEGER NOT NULL DEFAULT 1
+  );
+  -- Per uur (lokale tijd, JJJJ-MM-DDTUU): verbruik en hoeveel seconden er gemeten is.
+  CREATE TABLE energy_hours (
+    meter_id INTEGER NOT NULL REFERENCES energy_meters(id) ON DELETE CASCADE,
+    hour TEXT NOT NULL,
+    wh REAL NOT NULL,
+    seconds REAL NOT NULL,
+    PRIMARY KEY (meter_id, hour)
+  );
+  CREATE INDEX energy_hours_hour ON energy_hours(hour);
+  INSERT INTO energy_meters (name, kind, watts, max_watts) VALUES ('Server', 'estimate', 25, 90);
+  `,
 ];
 
 export function migrate(sqlite: Database.Database): void {

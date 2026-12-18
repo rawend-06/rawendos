@@ -93,6 +93,7 @@ export class LinuxCollector implements Collector {
         txPerSec: before ? rate(n.tx, before.tx) : 0,
         rxTotal: n.rx,
         txTotal: n.tx,
+        virtual: isVirtualInterface(n.name),
       };
     });
     const physical = interfaces.filter((i) => !isVirtualInterface(i.name));

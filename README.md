@@ -20,7 +20,7 @@ rawendos/
 │  │     ├─ metrics/        live-stroom, geschiedenis, meldingen bij problemen
 │  │     ├─ notifications/  meldingen per gebruiker
 │  │     └─ db/             schema en migraties
-│  └─ agent/      dienst op de server zelf: leest /proc en /sys uit (alleen lezen)
+│  └─ agent/      dienst op de server zelf: leest gegevens uit en voert een vaste lijst opdrachten uit
 │     └─ src/
 │        ├─ linux/  echte gegevens
 │        └─ demo/   nagebootste gegevens, altijd gemarkeerd als demo
@@ -86,9 +86,9 @@ Instellingen staan in `apps/api/.env.example` en `apps/agent/.env.example`.
 |---|---|---|
 | 0 | Fundament: login met 2FA, logo, design system, layout, PWA | klaar |
 | 1 | Live server: overzicht, widgets, serverpagina, grafieken, meldingen, rollen | klaar |
-| 2 | Hosting: websites, containers, logs, domeinen, backups | |
-| 3 | Beheer: bestanden, terminal | |
-| 4 | Persoonlijke hub: agenda, morgen, taken, notities, aftellen, uitgaven, quick-add | |
-| 5 | Netwerk: netwerk, apparaten, Wake-on-LAN, firewall, energie | |
+| 2 | Hosting: websites, containers, logs, domeinen, backups | klaar |
+| 3 | Beheer: bestanden, terminal, onderhoud | klaar |
+| 4 | Persoonlijke hub: agenda, morgen, taken, notities, aftellen, uitgaven en sparen, quick-add | klaar |
+| 5 | Netwerk: netwerk, apparaten, Wake-on-LAN, firewall, energie | klaar |
 | 6 | Uitbreidingen: databases, apps-winkel, printer, delen | |
 | 7 | Afwerking: meldingen, passkeys, gsm-synchronisatie, installatie op de server | |

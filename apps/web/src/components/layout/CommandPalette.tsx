@@ -13,6 +13,7 @@ import {
   ListPlus,
   LogOut,
   Monitor,
+  MonitorSmartphone,
   Moon,
   NotebookPen,
   Plus,
@@ -44,9 +45,9 @@ interface Props {
 
 const kindIcon: Record<QuickKind, LucideIcon> = { event: CalendarPlus, task: ListPlus, note: NotebookPen, expense: Wallet, countdown: Hourglass };
 const kindTone: Record<QuickKind, Tone> = { event: 'blue', task: 'green', note: 'amber', expense: 'teal', countdown: 'pink' };
-const hitIcon: Record<SearchHit['kind'], LucideIcon> = { event: CalendarDays, task: ListChecks, note: NotebookPen, expense: Wallet, countdown: Hourglass, site: Globe };
-const hitTone: Record<SearchHit['kind'], Tone> = { event: 'blue', task: 'green', note: 'amber', expense: 'teal', countdown: 'pink', site: 'violet' };
-const hitLabel: Record<SearchHit['kind'], string> = { event: 'Afspraken', task: 'Taken', note: 'Notities', expense: 'Uitgaven', countdown: 'Aftellen', site: 'Websites' };
+const hitIcon: Record<SearchHit['kind'], LucideIcon> = { event: CalendarDays, task: ListChecks, note: NotebookPen, expense: Wallet, countdown: Hourglass, site: Globe, device: MonitorSmartphone };
+const hitTone: Record<SearchHit['kind'], Tone> = { event: 'blue', task: 'green', note: 'amber', expense: 'teal', countdown: 'pink', site: 'violet', device: 'blue' };
+const hitLabel: Record<SearchHit['kind'], string> = { event: 'Afspraken', task: 'Taken', note: 'Notities', expense: 'Uitgaven', countdown: 'Aftellen', site: 'Websites', device: 'Apparaten' };
 
 /**
  * Ctrl+K: alles doorzoeken én snel iets toevoegen.
@@ -129,6 +130,7 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts, mode = 'se
       else if (h.kind === 'note') void navigate({ to: '/notities', search: { open: h.id } });
       else if (h.kind === 'expense') void navigate({ to: '/uitgaven', search: { month: h.date?.slice(0, 7) } });
       else if (h.kind === 'countdown') void navigate({ to: '/aftellen' });
+      else if (h.kind === 'device') void navigate({ to: '/apparaten' });
       else void navigate({ to: '/websites' });
     });
 
@@ -188,7 +190,7 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts, mode = 'se
                   onSelect={() => run(() => void navigate({ to: item.path }))}
                   trailing={
                     <span className="flex items-center gap-2">
-                      {item.phase > 0 && <Badge className="hidden sm:inline-flex">fase {item.phase}</Badge>}
+                      {item.phase > 5 && <Badge className="hidden sm:inline-flex">fase {item.phase}</Badge>}
                       <span className="hidden items-center gap-1 sm:flex">
                         <Kbd>g</Kbd>
                         <Kbd>{item.key}</Kbd>

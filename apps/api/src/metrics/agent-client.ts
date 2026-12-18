@@ -14,6 +14,14 @@ import type {
   TerminalTarget,
   TrashItem,
   UpdatesInfo,
+  BlockedInfo,
+  FirewallRuleInput,
+  FirewallStatus,
+  Listener,
+  NetworkInfo,
+  PingResult,
+  ScanResult,
+  SpeedResult,
   ContainerList,
   Job,
   LogChunk,
@@ -159,6 +167,21 @@ export class AgentClient {
   systemLogs = (errorsOnly: boolean, since?: number, tail = 300) =>
     this.get<LogChunk>(`/v1/maintenance/logs?errors=${errorsOnly ? 1 : 0}&tail=${tail}${since ? `&since=${since}` : ''}`, 20_000);
   maintenance = (task: MaintenanceTask) => this.request<Job>(`/v1/maintenance/${task}`, { method: 'POST' });
+
+  // ---------------------------------------------------------------- netwerk, firewall en energie
+
+  networkInfo = () => this.get<NetworkInfo>('/v1/network/info', 10_000);
+  networkPing = () => this.get<PingResult>('/v1/network/ping', 15_000);
+  listeners = () => this.get<Listener[]>('/v1/network/listeners', 30_000);
+  speedtest = () => this.request<SpeedResult>('/v1/network/speedtest', { method: 'POST', timeout: 90_000 });
+  networkScan = () => this.request<ScanResult>('/v1/network/scan', { method: 'POST', timeout: 40_000 });
+  wake = (mac: string) => this.request<{ ok: true }>('/v1/network/wake', { method: 'POST', body: { mac } });
+  firewall = () => this.get<FirewallStatus>('/v1/firewall', 60_000);
+  blocked = () => this.get<BlockedInfo>('/v1/firewall/blocked', 30_000);
+  setFirewall = (enabled: boolean) => this.request<FirewallStatus>('/v1/firewall', { method: 'PUT', body: { enabled }, timeout: 90_000 });
+  addFirewallRule = (rule: FirewallRuleInput) => this.request<FirewallStatus>('/v1/firewall/rules', { method: 'POST', body: rule, timeout: 90_000 });
+  removeFirewallRule = (id: string) => this.request<FirewallStatus>(`/v1/firewall/rules?id=${enc(id)}`, { method: 'DELETE', timeout: 90_000 });
+  readMeter = (kind: 'shelly' | 'tasmota', host: string) => this.get<{ watts: number }>(`/v1/energy/meter?kind=${kind}&host=${enc(host)}`, 12_000);
 
   job = (id: string, from = 0) => this.get<Job>(`/v1/jobs/${enc(id)}?from=${from}`);
 }

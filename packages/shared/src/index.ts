@@ -6,3 +6,4 @@ export * from './time';
 export * from './personal';
 export * from './holidays';
 export * from './quickadd';
+export * from './network';

@@ -84,7 +84,7 @@ export class DemoCollector implements Collector {
         txPerSec: tx,
         interfaces: [
           { name: 'enp3s0', rxPerSec: rx, txPerSec: tx, rxTotal: this.rxTotal, txTotal: this.txTotal },
-          { name: 'docker0', rxPerSec: rx * 0.1, txPerSec: tx * 0.1, rxTotal: 20 * GB, txTotal: 18 * GB },
+          { name: 'docker0', rxPerSec: rx * 0.1, txPerSec: tx * 0.1, rxTotal: 20 * GB, txTotal: 18 * GB, virtual: true },
         ],
       },
       disk: { readPerSec: this.read.next(), writePerSec: this.write.next() },

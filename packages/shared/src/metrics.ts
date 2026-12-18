@@ -33,6 +33,8 @@ export interface NetworkInterfaceRate {
   txPerSec: number;
   rxTotal: number;
   txTotal: number;
+  /** Geen echte netwerkkaart (Docker, VPN, ...). */
+  virtual?: boolean;
 }
 
 export interface FilesystemUsage {

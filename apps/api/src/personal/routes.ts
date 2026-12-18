@@ -8,6 +8,7 @@ import {
   countdownInputSchema,
   countdownPatchSchema,
   dayItemsSchema,
+  deviceTitle,
   diffDays,
   eventDeleteSchema,
   eventInputSchema,
@@ -34,6 +35,7 @@ import {
 import { isAdmin } from '../auth/plugin';
 import { badRequest, notFound, parse } from '../lib/http';
 import type { SiteStore } from '../hosting/store';
+import type { NetworkStore } from '../network/store';
 import { geocode } from './fetch';
 import { parseIcs, toIcs } from './ics';
 import { readPref, type PersonalService } from './service';
@@ -45,7 +47,7 @@ const user = (req: FastifyRequest) => req.auth!.user.id;
 /** Bestandsnaam veilig maken voor een download. */
 const fileName = (name: string) => name.replace(/[^\p{L}\p{N} _.-]+/gu, '').trim().slice(0, 60) || 'agenda';
 
-export function personalRoutes(app: FastifyInstance, deps: { personal: PersonalService; sites: SiteStore }) {
+export function personalRoutes(app: FastifyInstance, deps: { personal: PersonalService; sites: SiteStore; network: NetworkStore }) {
   const { personal } = deps;
   const { agenda, tasks, notes, countdowns, expenses, savings, dayItems, clips } = personal;
   const { sqlite } = personal;
@@ -342,6 +344,12 @@ export function personalRoutes(app: FastifyInstance, deps: { personal: PersonalS
       const needle = q.toLowerCase();
       for (const s of deps.sites.list().filter((s) => s.name.toLowerCase().includes(needle) || s.domain?.toLowerCase().includes(needle)).slice(0, 5)) {
         hits.push({ kind: 'site', id: s.name, title: s.name, detail: s.domain ?? 'Website', date: null });
+      }
+    }
+    if (isAdmin(req)) {
+      const needle = q.toLowerCase();
+      for (const d of deps.network.devices(null).filter((d) => [d.name, d.hostname, d.ip, d.mac].some((v) => v?.toLowerCase().includes(needle))).slice(0, 5)) {
+        hits.push({ kind: 'device', id: d.mac, title: deviceTitle(d), detail: d.ip ?? d.mac, date: null });
       }
     }
     return hits;

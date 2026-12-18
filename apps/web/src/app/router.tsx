@@ -117,7 +117,13 @@ const expensesRoute = createRoute({
   component: ExpensesPage,
 });
 
-const built = new Set(['overview', 'settings', 'server', 'notifications', 'websites', 'containers', 'files', 'terminal', 'agenda', 'tomorrow', 'tasks', 'notes', 'countdowns', 'expenses']);
+// Fase 5: thuisnetwerk (alleen voor de beheerder).
+const networkRoute = createRoute({ getParentRoute: () => appRoute, path: '/netwerk', beforeLoad: guard(navItem('network')), component: lazyRouteComponent(() => import('@/features/network/NetworkPage'), 'NetworkPage') });
+const devicesRoute = createRoute({ getParentRoute: () => appRoute, path: '/apparaten', beforeLoad: guard(navItem('devices')), component: lazyRouteComponent(() => import('@/features/devices/DevicesPage'), 'DevicesPage') });
+const firewallRoute = createRoute({ getParentRoute: () => appRoute, path: '/firewall', beforeLoad: guard(navItem('firewall')), component: lazyRouteComponent(() => import('@/features/firewall/FirewallPage'), 'FirewallPage') });
+const energyRoute = createRoute({ getParentRoute: () => appRoute, path: '/energie', beforeLoad: guard(navItem('energy')), component: lazyRouteComponent(() => import('@/features/energy/EnergyPage'), 'EnergyPage') });
+
+const built = new Set(['overview', 'settings', 'server', 'notifications', 'websites', 'containers', 'files', 'terminal', 'agenda', 'tomorrow', 'tasks', 'notes', 'countdowns', 'expenses', 'network', 'devices', 'firewall', 'energy']);
 
 // Onderdelen uit latere fases krijgen voorlopig een "komt eraan"-pagina.
 const comingSoonRoutes = navItems
@@ -134,7 +140,7 @@ const comingSoonRoutes = navItems
 const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
-  appRoute.addChildren([dashboardRoute, settingsRoute, serverRoute, notificationsRoute, websitesRoute, containersRoute, filesRoute, terminalRoute, agendaRoute, tomorrowRoute, tasksRoute, notesRoute, countdownsRoute, expensesRoute, ...comingSoonRoutes]),
+  appRoute.addChildren([dashboardRoute, settingsRoute, serverRoute, notificationsRoute, websitesRoute, containersRoute, filesRoute, terminalRoute, agendaRoute, tomorrowRoute, tasksRoute, notesRoute, countdownsRoute, expensesRoute, networkRoute, devicesRoute, firewallRoute, energyRoute, ...comingSoonRoutes]),
 ]);
 
 export function createAppRouter(queryClient: QueryClient) {

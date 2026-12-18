@@ -97,6 +97,13 @@ export class UptimeMonitor {
   }
 }
 
+/** Maakt van een technische fout een zin waar je iets mee kan. */
+function tlsError(e: NodeJS.ErrnoException) {
+  if (e.code === 'ECONNREFUSED') return 'Poort 443 is dicht. Draait Caddy, en stuurt de router de poort door?';
+  if (e.code?.startsWith('ERR_SSL')) return 'Er antwoordt een server, maar zonder geldig certificaat voor dit domein. Staat het domein in Caddy?';
+  return `Geen https-verbinding: ${e.message}`;
+}
+
 /** Waar wijst het domein naar, werkt https en wanneer vervalt het certificaat? */
 export async function checkDomain(domain: string): Promise<DomainCheck> {
   const result: DomainCheck = { domain, addresses: [], dnsOk: false, httpsOk: false, httpStatus: null, certExpires: null, error: null };
@@ -121,7 +128,7 @@ export async function checkDomain(domain: string): Promise<DomainCheck> {
         socket.destroy();
         reject(new Error('Poort 443 antwoordt niet. Staat de poort open in de router?'));
       });
-      socket.on('error', (e) => reject(new Error(`Geen https-verbinding: ${e.message}`)));
+      socket.on('error', (e: NodeJS.ErrnoException) => reject(new Error(tlsError(e))));
     });
   } catch (error) {
     result.error = (error as Error).message;

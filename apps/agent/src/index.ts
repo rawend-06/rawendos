@@ -16,6 +16,9 @@ import { DockerRuntime } from './hosting/docker';
 import { HostingError } from './hosting/files';
 import { hostingRoutes, match, readJson } from './hosting/routes';
 import { HostingService } from './hosting/service';
+import { DemoNetwork } from './network/demo';
+import { LinuxNetwork } from './network/linux';
+import { networkRoutes } from './network/routes';
 
 /**
  * RawendOS-agent: draait op de server zelf (niet in Docker). Geeft de API systeemgegevens
@@ -66,6 +69,8 @@ const maintenance =
 const routes = [
   ...hostingRoutes(hosting),
   ...adminRoutes({ files, terminal, maintenance, snapshot: () => collector.snapshot(), maxUpload: hostingCfg.maxUpload }),
+  // Fase 5: netwerk, toestellen, firewall en stroommeters.
+  ...networkRoutes(mode === 'linux' ? new LinuxNetwork(runtime) : new DemoNetwork()),
 ];
 
 /** Alleen-lezen systeemgegevens. */
