@@ -53,3 +53,40 @@ export const testPage = (printer: string) =>
     'Cijfers:  0123456789   Accenten: é è ë ê ç à ù ï ö ü €',
     'Leestekens: . , ; : ! ? ( ) / & % + - = @ #',
   ]);
+
+/** Zet gescande bladen in een pdf op ware grootte, zonder ze opnieuw te persen. Minstens A4. */
+export function imagePdf(pages: { type: 'jpeg' | 'png'; data: Buffer; width: number; height: number; channels: number; dpi: number }[]): Buffer {
+  const out: Buffer[] = [];
+  const offsets: number[] = [];
+  let at = 0;
+  const push = (...parts: (string | Buffer)[]) => {
+    for (const p of parts) {
+      const b = typeof p === 'string' ? Buffer.from(p, 'latin1') : p;
+      out.push(b);
+      at += b.length;
+    }
+  };
+  const object = (dict: string, stream?: Buffer) => {
+    offsets.push(at);
+    push(`${offsets.length} 0 obj\n`);
+    if (stream) push(`<< ${dict} /Length ${stream.length} >>\nstream\n`, stream, '\nendstream');
+    else push(`<< ${dict} >>`);
+    push('\nendobj\n');
+  };
+  push('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n');
+  object('/Type /Catalog /Pages 2 0 R');
+  object(`/Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(' ')}]`);
+  pages.forEach((p, i) => {
+    const size = [p.width, p.height].map((n) => (n / p.dpi) * 72) as [number, number];
+    // De scanner laat soms een paar millimeter vallen; het blad zelf blijft A4.
+    const sheet = { width: 595.28, height: Math.max(841.89, size[1]) };
+    const filter = p.type === 'jpeg' ? '/Filter /DCTDecode' : `/Filter /FlateDecode /DecodeParms << /Predictor 15 /Colors ${p.channels} /BitsPerComponent 8 /Columns ${p.width} >>`;
+    const n = 3 + i * 3;
+    object(`/Type /Page /Parent 2 0 R /MediaBox [0 0 ${sheet.width} ${sheet.height.toFixed(2)}] /Resources << /XObject << /Im ${n + 1} 0 R >> >> /Contents ${n + 2} 0 R`);
+    object(`/Type /XObject /Subtype /Image /Width ${p.width} /Height ${p.height} /ColorSpace ${p.channels === 3 ? '/DeviceRGB' : '/DeviceGray'} /BitsPerComponent 8 ${filter}`, p.data);
+    object('', Buffer.from(`q ${size[0].toFixed(2)} 0 0 ${size[1].toFixed(2)} 0 ${(sheet.height - size[1]).toFixed(2)} cm /Im Do Q`));
+  });
+  const xref = at;
+  push(`xref\n0 ${offsets.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${offsets.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return Buffer.concat(out);
+}

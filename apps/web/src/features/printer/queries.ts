@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isActiveJob, type KnownPrinter, type PreparedFile, type PrinterSetup, type PrinterStatus, type PrinterTest, type PrintJob, type PrintOptions } from '@rawendos/shared';
+import { isActiveJob, type KnownPrinter, type PreparedFile, type PrinterSetup, type PrinterStatus, type PrinterTest, type PrintJob, type PrintOptions, type ScanDraft, type ScannerInfo, type ScanOptions, type SharedFile } from '@rawendos/shared';
 import { toast } from '@/components/ui/Toaster';
 import { isCancelled, withConfirm } from '@/features/admin/confirm';
 import { api, errorMessage } from '@/lib/api';
@@ -34,6 +34,27 @@ export function usePrintActions() {
       onSuccess: () => (refresh(), toast.success('De printerdienst is herstart.')),
       onError,
     }),
+  };
+}
+
+// ---------------------------------------------------------------- scannen
+
+/** Tijdens het scannen vragen we niets aan de scanner zelf. */
+export const useScanner = (enabled: boolean) => useQuery({ queryKey: ['printer', 'scanner'], queryFn: () => api.get<ScannerInfo>('/api/printer/scanner'), enabled, refetchInterval: 15_000, retry: false });
+
+export const useScanDraft = () => useQuery({ queryKey: ['printer', 'scan'], queryFn: () => api.get<ScanDraft>('/api/printer/scan'), refetchInterval: (q) => (q.state.data?.state === 'scanning' ? 1200 : false), retry: 1 });
+
+export function useScanActions() {
+  const qc = useQueryClient();
+  const set = (d: ScanDraft) => qc.setQueryData(['printer', 'scan'], d);
+  const refresh = () => qc.invalidateQueries({ queryKey: ['printer', 'scan'] });
+  return {
+    start: useMutation({ mutationFn: (o: ScanOptions) => api.post<ScanDraft>('/api/printer/scan', o), onSuccess: set, onError }),
+    stop: useMutation({ mutationFn: () => api.post('/api/printer/scan/stop'), onSuccess: refresh, onError }),
+    removePage: useMutation({ mutationFn: (id: string) => api.delete<ScanDraft>(`/api/printer/scan/pages/${id}`), onSuccess: set, onError }),
+    clear: useMutation({ mutationFn: () => api.delete('/api/printer/scan'), onSuccess: refresh, onError }),
+    share: useMutation({ mutationFn: (name: string) => api.post<SharedFile>('/api/printer/scan/share', { name }), onSuccess: () => qc.invalidateQueries({ queryKey: ['shares'] }), onError }),
+    print: useMutation({ mutationFn: (name: string) => api.post<PreparedFile>('/api/printer/scan/print', { name }), onError }),
   };
 }
 

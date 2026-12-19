@@ -1,7 +1,7 @@
 import { Readable } from 'node:stream';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { localHostSchema, printerSetupSchema, printOptionsSchema } from '@rawendos/shared';
+import { cleanFileName, localHostSchema, printerSetupSchema, printOptionsSchema, scanOptionsSchema } from '@rawendos/shared';
 import { isAdmin } from '../auth/plugin';
 import type { ConfirmStore } from '../auth/confirm';
 import { badRequest, parse } from '../lib/http';
@@ -64,6 +64,40 @@ export function printerRoutes(app: FastifyInstance, deps: { printer: PrinterServ
     await printer.discard(viewer(req).id, parse(idParams, req.params).id);
     return { ok: true };
   });
+
+  // ---------------------------------------------------------------- scannen
+
+  const me = (req: FastifyRequest) => viewer(req).id;
+  const nameBody = z.object({ name: z.string().trim().min(1, 'Geef het een naam').max(120) });
+  const pdfName = (name: string) => `${cleanFileName(name.replace(/\.pdf$/i, ''))}.pdf`;
+  const pdfOf = async (req: FastifyRequest) => Readable.fromWeb((await printer.agent.scanPdf(me(req))).body as never);
+
+  app.get('/api/printer/scanner', () => printer.agent.scanner());
+  app.get('/api/printer/scan', (req) => printer.agent.scanDraft(me(req)));
+  app.post('/api/printer/scan', uploadLimit, (req) => printer.agent.startScan(me(req), parse(scanOptionsSchema, req.body ?? {})));
+  app.post('/api/printer/scan/stop', (req) => printer.agent.stopScan(me(req)));
+  app.delete('/api/printer/scan', (req) => printer.agent.clearScan(me(req)));
+  app.delete('/api/printer/scan/pages/:id', (req) => printer.agent.removeScanPage(me(req), parse(idParams, req.params).id));
+
+  app.get('/api/printer/scan/pages/:id', async (req, reply) => {
+    const res = await printer.agent.scanPage(me(req), parse(idParams, req.params).id);
+    const type = res.headers.get('content-type') === 'image/png' ? 'image/png' : 'image/jpeg';
+    return reply.header('Content-Type', type).header('X-Content-Type-Options', 'nosniff').header('Cache-Control', 'private, max-age=3600').header('Content-Security-Policy', "sandbox; default-src 'none'").send(Readable.fromWeb(res.body as never));
+  });
+
+  app.get('/api/printer/scan/pdf', async (req, reply) => {
+    const { name } = parse(nameBody, req.query);
+    return reply
+      .header('Content-Type', 'application/pdf')
+      .header('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(pdfName(name))}`)
+      .header('X-Content-Type-Options', 'nosniff')
+      .header('Cache-Control', 'private, no-store')
+      .send(await pdfOf(req));
+  });
+
+  /** Bewaren bij Delen, of klaarzetten om af te drukken (een kopie). */
+  app.post('/api/printer/scan/share', uploadLimit, async (req) => shares.add(me(req), pdfName(parse(nameBody, req.body).name), await pdfOf(req)));
+  app.post('/api/printer/scan/print', uploadLimit, async (req) => printer.addFile(me(req), pdfName(parse(nameBody, req.body).name), await pdfOf(req)));
 
   // ---------------------------------------------------------------- opdrachten
 

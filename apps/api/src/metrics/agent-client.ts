@@ -17,6 +17,9 @@ import type {
   PrintOptions,
   QueryInput,
   QueryResult,
+  ScanDraft,
+  ScannerInfo,
+  ScanOptions,
   SpoolJob,
   BackupInfo,
   BlockDevice,
@@ -223,6 +226,15 @@ export class AgentClient {
   printFile = (id: string, title: string, options: PrintOptions) => this.request<{ spoolId: string }>(`/v1/printer/files/${enc(id)}/print`, { method: 'POST', body: { title, options }, timeout: 90_000 });
   printJobs = (ids: string[]) => this.request<SpoolJob[]>('/v1/printer/jobs', { method: 'POST', body: { ids }, timeout: 15_000 });
   cancelPrint = (spoolId: string) => this.request<{ ok: true }>(`/v1/printer/jobs/${enc(spoolId)}`, { method: 'DELETE', timeout: 20_000 });
+
+  scanner = () => this.get<ScannerInfo>('/v1/scanner', 15_000);
+  scanDraft = (owner: number) => this.get<ScanDraft>(`/v1/scans/${owner}`, 10_000);
+  startScan = (owner: number, body: ScanOptions) => this.request<ScanDraft>(`/v1/scans/${owner}`, { method: 'POST', body, timeout: 15_000 });
+  stopScan = (owner: number) => this.request<{ ok: true }>(`/v1/scans/${owner}/stop`, { method: 'POST' });
+  clearScan = (owner: number) => this.request<{ ok: true }>(`/v1/scans/${owner}`, { method: 'DELETE', timeout: 15_000 });
+  removeScanPage = (owner: number, id: string) => this.request<ScanDraft>(`/v1/scans/${owner}/pages/${enc(id)}`, { method: 'DELETE', timeout: 15_000 });
+  scanPage = (owner: number, id: string) => this.raw(`/v1/scans/${owner}/pages/${enc(id)}`);
+  scanPdf = (owner: number) => this.raw(`/v1/scans/${owner}/pdf`);
 
   // ---------------------------------------------------------------- databases
 

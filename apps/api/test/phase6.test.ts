@@ -234,6 +234,33 @@ describe('printer', () => {
     expect(calls.find((c) => c.path === '/v1/printer/files')?.body).toBe('%PDF');
   });
 
+  it('laat iedereen scannen, altijd met de eigen bladen', async () => {
+    const guestId = (built.sqlite.prepare("SELECT id FROM users WHERE username = 'gast'").get() as { id: number }).id;
+    expect((await app.inject({ method: 'GET', url: '/api/printer/scan' })).statusCode).toBe(401);
+    expect((await api('POST', '/api/printer/scan', { source: 'lade' }, guest)).statusCode).toBe(400);
+    expect((await api('POST', '/api/printer/scan', {}, guest)).statusCode).toBe(200);
+    expect(JSON.parse(calls.at(-1)!.body)).toEqual({ source: 'glass', color: true, dpi: 300 });
+    await api('POST', '/api/printer/scan/stop', undefined, guest);
+    await api('DELETE', `/api/printer/scan/pages/${FILE_ID}`, undefined, guest);
+    expect((await api('GET', '/api/printer/scan/pages/..%2Finfo.json', undefined, guest)).statusCode).toBe(400);
+    const page = await api('GET', `/api/printer/scan/pages/${FILE_ID}`, undefined, guest);
+    expect(page.headers).toMatchObject({ 'content-type': 'image/jpeg', 'x-content-type-options': 'nosniff' });
+    expect(page.headers['content-security-policy']).toContain('sandbox');
+
+    expect((await api('GET', '/api/printer/scan/pdf', undefined, guest)).statusCode).toBe(400);
+    const pdf = await api('GET', '/api/printer/scan/pdf?name=..%2FKeuring%20auto.pdf', undefined, guest);
+    expect(pdf.headers['content-disposition']).toContain("''Keuring%20auto.pdf");
+    const shared = (await api('POST', '/api/printer/scan/share', { name: 'Keuring' }, guest)).json();
+    expect(shared).toMatchObject({ name: 'Keuring.pdf', type: 'application/pdf' });
+    expect((await api('GET', '/api/shares', undefined, guest)).json().files).toHaveLength(1);
+    expect((await api('GET', '/api/shares')).json().files).toHaveLength(0);
+    expect((await api('POST', '/api/printer/scan/print', { name: 'Keuring' }, guest)).json().id).toBe(FILE_ID);
+    // Het nummer komt altijd van wie aangemeld is.
+    const scans = calls.filter((c) => c.path.startsWith('/v1/scans/'));
+    expect(scans.length).toBeGreaterThan(5);
+    expect(scans.every((c) => c.path.split('/')[3] === String(guestId))).toBe(true);
+  });
+
   it('meldt problemen één keer aan de beheerder', async () => {
     const bad: PrinterStatus = { ...status, alerts: [{ level: 'error', text: 'Het papier is op.' }], supplies: [{ name: 'Drum', kind: 'drum', color: null, level: 5 }] };
     built.printer.checkStatus(bad);

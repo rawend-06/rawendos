@@ -22,6 +22,7 @@ import { api, errorMessage } from '@/lib/api';
 import { useMediaQuery } from '@/lib/use-media-query';
 import { relativeTime } from '@/lib/format';
 import { AlertLine, JobBadge, paperName, paperText, PrinterBadge, SupplyBar } from './parts';
+import { ScanCard } from './ScanCard';
 import { SetupDialog } from './SetupDialog';
 import { discard, fromShare, uploadPrintFile, usePrintActions, usePrinter, usePrintJobs } from './queries';
 
@@ -39,6 +40,7 @@ export function PrinterPage() {
   const [file, setFile] = useState<PreparedFile | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [setup, setSetup] = useState(false);
+  const [mode, setMode] = useState<'print' | 'scan'>('print');
   const picker = useRef<HTMLInputElement>(null);
 
   const close = () => {
@@ -47,6 +49,7 @@ export function PrinterPage() {
   };
 
   const prepare = async (name: string, get: () => Promise<PreparedFile>) => {
+    setMode('print');
     setBusy(`${name} klaarzetten…`);
     try {
       setFile(await get());
@@ -81,7 +84,7 @@ export function PrinterPage() {
     <>
       <PageHeader
         title="Printer"
-        description="Pdf’s, foto’s, Word, Excel, PowerPoint en tekst afdrukken."
+        description="Pdf’s, foto’s, Word, Excel, PowerPoint en tekst afdrukken, en papier scannen."
         actions={
           <>
             {data?.source === 'demo' && (
@@ -94,9 +97,16 @@ export function PrinterPage() {
                 <span className="hidden sm:inline">Instellen</span>
               </Button>
             )}
-            <Button size="sm" variant="primary" icon={<Upload className="size-4" />} onClick={() => picker.current?.click()}>
-              Bestand kiezen
-            </Button>
+            <Segmented
+              small
+              label="Afdrukken of scannen"
+              value={mode}
+              onChange={setMode}
+              options={[
+                { id: 'print', label: 'Afdrukken' },
+                { id: 'scan', label: 'Scannen' },
+              ]}
+            />
             <input
               ref={picker}
               type="file"
@@ -112,9 +122,19 @@ export function PrinterPage() {
           </>
         }
       />
-      <Deck className="grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] grid-rows-[minmax(0,1.5fr)_minmax(0,1fr)] [&>*:first-child]:row-span-2" labels={['Afdrukken', 'Printer', 'Wachtrij']}>
-        <PrintCard file={file} busy={busy} status={data} onFile={add} onPick={() => picker.current?.click()} onClose={close} />
-        <StatusCard admin={admin} onSetup={() => setSetup(true)} />
+      <Deck className="grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] grid-rows-[minmax(0,1.5fr)_minmax(0,1fr)] [&>*:first-child]:row-span-2" labels={[mode === 'scan' ? 'Scannen' : 'Afdrukken', 'Printer', 'Wachtrij']}>
+        {mode === 'scan' ? (
+          <ScanCard
+            onPrint={(f) => {
+              close();
+              setFile(f);
+              setMode('print');
+            }}
+          />
+        ) : (
+          <PrintCard file={file} busy={busy} status={data} onFile={add} onPick={() => picker.current?.click()} onClose={close} />
+        )}
+        <StatusCard admin={admin} onSetup={() => setSetup(true)} onScan={() => setMode('scan')} />
         <JobsCard admin={admin} />
       </Deck>
       {admin && <SetupDialog open={setup} onOpenChange={setSetup} status={data} onTestPage={() => actions.testPage.mutate()} />}
@@ -291,7 +311,7 @@ function PreviewPane({ file, orientation }: { file: PreparedFile; orientation: P
 
 // ---------------------------------------------------------------- toestand
 
-function StatusCard({ admin, onSetup }: { admin: boolean; onSetup: () => void }) {
+function StatusCard({ admin, onSetup, onScan }: { admin: boolean; onSetup: () => void; onScan: () => void }) {
   const { data, error } = usePrinter();
   const { testPage, restart } = usePrintActions();
   const usable = !!data?.available && data.configured;
@@ -310,7 +330,7 @@ function StatusCard({ admin, onSetup }: { admin: boolean; onSetup: () => void })
                 actions={[
                   { label: 'Testpagina afdrukken', icon: <FileText />, onSelect: () => testPage.mutate(), hidden: !usable },
                   { label: 'Webpagina van de printer', icon: <ExternalLink />, onSelect: () => window.open(`http://${data.host}`, '_blank', 'noopener,noreferrer'), hidden: !data.host },
-                  { label: 'Scannen', icon: <ScanLine />, onSelect: () => toast.info('Scannen komt later.'), hidden: !usable },
+                  { label: 'Scannen', icon: <ScanLine />, onSelect: onScan, hidden: !usable },
                   null,
                   { label: 'Instellen', icon: <Settings2 />, onSelect: onSetup, hidden: !admin },
                   { label: restart.isPending ? 'Wordt herstart…' : 'Printerdienst herstarten', icon: <RefreshCw />, onSelect: () => restart.mutate(), hidden: !admin },

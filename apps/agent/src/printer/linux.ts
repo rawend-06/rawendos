@@ -11,6 +11,8 @@ import { hostOfUri, lpArgs, paperState, parseActiveJobs, parseAttributes, parseC
 import { addPrinter, invalidAttribute } from './ipp-filter';
 import { testPage } from './pdf';
 import { PrintFiles, type PrinterProvider } from './provider';
+import { NetworkScanner } from './scanner';
+import { ScanDesk } from './scans';
 
 const run = promisify(execFile);
 const env = { ...process.env, LANG: 'C', LC_ALL: 'C' };
@@ -48,6 +50,7 @@ const reachable = (host: string, port: number, timeout = 2500) =>
 /** De printer via CUPS: lp, lpstat, lpadmin en ipptool. Alles als losse argumenten, nooit via een shell. */
 export class LinuxPrinter implements PrinterProvider {
   readonly files: PrintFiles;
+  readonly scans: ScanDesk;
   private readonly configFile: string;
   private converting: Promise<unknown> = Promise.resolve();
   private cache: { at: number; value: Promise<PrinterStatus> } | null = null;
@@ -55,6 +58,19 @@ export class LinuxPrinter implements PrinterProvider {
 
   constructor(dataDir: string) {
     this.configFile = join(dataDir, 'printer.json');
+    const scanner = new NetworkScanner();
+    this.scans = new ScanDesk(join(dataDir, 'scan'), {
+      info: async () => {
+        const none = { available: false, model: null, feeder: false, feederLoaded: false, resolutions: [], color: false };
+        try {
+          const { model, feeder, feederLoaded, resolutions, color } = await scanner.caps(await this.address());
+          return { available: true, reason: null, model, feeder, feederLoaded, resolutions, color };
+        } catch (e) {
+          return { ...none, reason: e instanceof HostingError ? e.message : 'De scanner antwoordt niet.' };
+        }
+      },
+      scan: async (options, onPage, signal) => scanner.scan(await this.address(), options, onPage, signal),
+    });
     this.files = new PrintFiles(
       join(dataDir, 'print'),
       (dir, file) => {
@@ -109,6 +125,18 @@ export class LinuxPrinter implements PrinterProvider {
     const p = await this.current();
     if (!p) throw new HostingError('Er is nog geen printer ingesteld.', 409, 'no_printer');
     return p;
+  }
+
+  /** Het netwerkadres van de gekozen printer; de scanner zit in hetzelfde toestel. */
+  private async address() {
+    const host = hostOfUri((await this.require()).uri);
+    if (!host) throw new HostingError('Scannen kan enkel met een printer die met een IP-adres ingesteld is.', 409, 'no_scanner');
+    if (!(await reachable(host, 9400))) {
+      throw (await reachable(host, 80)) || (await reachable(host, 631))
+        ? new HostingError('Deze printer kan niet scannen via RawendOS. Dat werkt met Xerox- en Samsung-toestellen met een scanner.', 409, 'no_scanner')
+        : new HostingError('De printer antwoordt niet. Staat hij aan?', 503, 'scanner_offline');
+    }
+    return host;
   }
 
   async test(host: string): Promise<PrinterTest> {

@@ -3,21 +3,50 @@ import { join } from 'node:path';
 import { extensionOf, type KnownPrinter, type PrinterSetup, type PrinterStatus, type PrinterTest, type PrintJobState, type PrintOptions, type SpoolJob } from '@rawendos/shared';
 import { HostingError } from '../hosting/files';
 import { countPdfPages, textPdf } from './pdf';
+import { grayPng, rgbPng } from './images';
 import { PrintFiles, type PrinterProvider } from './provider';
+import { ScanDesk } from './scans';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const QUEUE_MS = 3000;
 const PRINT_MS = 9000;
 
+/** Een nagebootst gescand blad: een titelbalk en grijze lijnen als tekst. */
+async function demoSheet(sheet: number, color: boolean) {
+  const width = 620;
+  const height = 877;
+  const bands = color ? 3 : 1;
+  const pixels = Buffer.alloc(width * height * bands, 250);
+  const box = (x: number, y: number, w: number, h: number, rgb: number[]) => {
+    for (let row = y; row < y + h; row++) for (let c = 0; c < bands; c++) pixels.fill(color ? rgb[c]! : Math.round((rgb[0]! + rgb[1]! + rgb[2]!) / 3), (row * bands + c) * width + x, (row * bands + c) * width + x + w);
+  };
+  box(60, 60, 500, 40, [[109, 74, 255], [16, 150, 110], [220, 90, 60]][(sheet - 1) % 3]!);
+  for (let i = 0; i < 22; i++) box(60, 140 + i * 30, 300 + ((i * 97 + sheet * 61) % 200), 9, [70, 70, 80]);
+  return { width, height, data: await (color ? rgbPng : grayPng)(pixels, width, height) };
+}
+
 /** NAGEBOOTSTE printer: er komt nooit papier uit. Uploaden en voorbeelden werken wel echt. */
 export class DemoPrinter implements PrinterProvider {
   readonly files: PrintFiles;
+  readonly scans: ScanDesk;
   private host = '192.168.0.50';
   private pages = 4218;
   private counter = 100;
   private readonly jobList = new Map<string, { at: number; state?: PrintJobState }>();
 
   constructor(dataDir: string) {
+    this.scans = new ScanDesk(join(dataDir, 'scan'), {
+      info: async () => ({ available: true, reason: null, model: 'Demo-scanner', feeder: true, feederLoaded: true, resolutions: [75, 150, 300, 600], color: true }),
+      scan: async (o, onPage, signal) => {
+        for (let sheet = 1; sheet <= (o.source === 'feeder' ? 3 : 1); sheet++) {
+          for (let i = 0; i < 20; i++) {
+            await wait(100);
+            signal.throwIfAborted();
+          }
+          await onPage({ type: 'png', ...(await demoSheet(sheet, o.color)), dpi: 75 });
+        }
+      },
+    });
     this.files = new PrintFiles(
       join(dataDir, 'print'),
       async (dir, file, name) => {

@@ -62,6 +62,44 @@ export interface PrinterTest {
   message: string;
 }
 
+// ---------------------------------------------------------------- scannen
+
+export const scanOptionsSchema = z.object({
+  /** De glasplaat, of de papierinvoer bovenaan voor meer bladen na elkaar. */
+  source: z.enum(['glass', 'feeder']).default('glass'),
+  color: z.boolean().default(true),
+  dpi: z.union([z.literal(150), z.literal(300), z.literal(600)]).default(300),
+});
+export type ScanOptions = z.infer<typeof scanOptionsSchema>;
+
+export interface ScannerInfo {
+  available: boolean;
+  /** Waarom scannen niet kan. */
+  reason: string | null;
+  model: string | null;
+  feeder: boolean;
+  /** Ligt er papier in de invoer? */
+  feederLoaded: boolean;
+  resolutions: number[];
+  color: boolean;
+}
+
+export interface ScanPage {
+  id: string;
+  type: 'jpeg' | 'png';
+  width: number;
+  height: number;
+  size: number;
+}
+
+/** Wat je aan het scannen bent: de bladen blijven staan tot je ze bewaart of wist. */
+export interface ScanDraft {
+  state: 'idle' | 'scanning';
+  pages: ScanPage[];
+  /** Waarom de laatste scan stopte. */
+  error: string | null;
+}
+
 // ---------------------------------------------------------------- afdrukken
 
 export type PrintFileKind = 'pdf' | 'image';

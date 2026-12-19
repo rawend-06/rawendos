@@ -6,6 +6,7 @@ import type { Readable } from 'node:stream';
 import { canPrint, cleanFileName, extensionOf, type KnownPrinter, type PreparedFile, type PrinterSetup, type PrinterStatus, type PrinterTest, type PrintOptions, type SpoolJob } from '@rawendos/shared';
 import { FileStream, mimeOf } from '../admin/files';
 import { HostingError, saveUpload } from '../hosting/files';
+import type { ScanDesk } from './scans';
 
 /** Alles rond de printer. Twee uitvoeringen: CUPS op de server en een nagebootste (demo). */
 export interface PrinterProvider {
@@ -20,6 +21,7 @@ export interface PrinterProvider {
   cancel(spoolId: string): Promise<void>;
   restart(): Promise<void>;
   files: PrintFiles;
+  scans: ScanDesk;
 }
 
 interface Meta extends PreparedFile {

@@ -1,4 +1,4 @@
-import { localHostSchema, printerSetupSchema, printOptionsSchema } from '@rawendos/shared';
+import { localHostSchema, printerSetupSchema, printOptionsSchema, scanOptionsSchema } from '@rawendos/shared';
 import { HostingError } from '../hosting/files';
 import type { Route } from '../hosting/routes';
 import { check, routeBuilder } from '../routing';
@@ -31,6 +31,21 @@ export function printerRoutes(p: PrinterProvider): Route[] {
       const body = await req.json<{ title?: unknown; options?: unknown }>();
       return p.print(req.params[0]!, typeof body.title === 'string' ? body.title : 'RawendOS', check(printOptionsSchema, body.options));
     }),
+    // Elke gebruiker heeft eigen bladen; de API geeft door wie het is.
+    r('GET', '/v1/scanner', () => p.scans.info()),
+    r('GET', '/v1/scans/:p', ({ params: [owner] }) => p.scans.draft(owner!)),
+    r('POST', '/v1/scans/:p', async (req) => p.scans.start(req.params[0]!, check(scanOptionsSchema, await req.json()))),
+    r('POST', '/v1/scans/:p/stop', ({ params: [owner] }) => {
+      p.scans.stop(owner!);
+      return { ok: true };
+    }),
+    r('DELETE', '/v1/scans/:p', async ({ params: [owner] }) => {
+      await p.scans.clear(owner!);
+      return { ok: true };
+    }),
+    r('GET', '/v1/scans/:p/pdf', ({ params: [owner] }) => p.scans.pdf(owner!)),
+    r('GET', '/v1/scans/:p/pages/:p', ({ params: [owner, id] }) => p.scans.page(owner!, id!)),
+    r('DELETE', '/v1/scans/:p/pages/:p', ({ params: [owner, id] }) => p.scans.removePage(owner!, id!)),
     r('POST', '/v1/printer/jobs', async (req) => {
       const { ids } = await req.json<{ ids?: unknown }>();
       return p.jobs(Array.isArray(ids) ? ids.filter((i): i is string => typeof i === 'string').slice(0, 200) : []);
