@@ -11,7 +11,10 @@ export interface Config {
   webDist: string | null;
   /** Welke proxy's (bv. Caddy) het echte IP-adres mogen doorgeven. */
   trustProxy: boolean | string | string[];
-  cookieSecure: boolean;
+  /** 'auto': beveiligde cookie via https, gewone cookie op het lokale http-adres. */
+  cookieSecure: boolean | 'auto';
+  /** Het adres van buitenaf (https). Passkeys en pushmeldingen horen daarbij. */
+  publicUrl: string;
   /** Adres van de RawendOS-agent op de server; null = geen agent (bv. in tests). */
   agentUrl: string | null;
   agentToken: string;
@@ -43,7 +46,8 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     dataDir,
     webDist: production ? path.resolve(process.env.RAWENDOS_WEB_DIST ?? '../web/dist') : null,
     trustProxy: parseTrustProxy(process.env.RAWENDOS_TRUST_PROXY),
-    cookieSecure: process.env.RAWENDOS_COOKIE_SECURE ? process.env.RAWENDOS_COOKIE_SECURE === 'true' : production,
+    cookieSecure: process.env.RAWENDOS_COOKIE_SECURE ? process.env.RAWENDOS_COOKIE_SECURE === 'true' : 'auto',
+    publicUrl: new URL(process.env.RAWENDOS_PUBLIC_URL ?? `http://localhost:${production ? (process.env.RAWENDOS_PORT ?? 4000) : 5173}`).origin,
     agentUrl: env === 'test' ? null : (process.env.RAWENDOS_AGENT_URL ?? 'http://127.0.0.1:4100'),
     agentToken: process.env.RAWENDOS_AGENT_TOKEN ?? (production ? '' : 'dev-agent-token'),
     timeZone: process.env.RAWENDOS_TZ ?? 'Europe/Brussels',

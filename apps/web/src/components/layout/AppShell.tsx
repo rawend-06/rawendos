@@ -6,6 +6,10 @@ import { UserContext, useAuthStatus } from '@/features/auth/queries';
 import { LiveProvider } from '@/features/live/live';
 import { ConfirmHost } from '@/features/admin/confirm';
 import { ScopeHost } from '@/features/agenda/scope';
+import { usePushHost } from '@/features/notifications/push';
+import { findNavItem } from '@/app/nav';
+import { toneClass } from '@/components/ui/Tile';
+import { cn } from '@/lib/cn';
 import { useUndoShortcut } from '@/features/personal/undo';
 import { ActingBar } from './ActingBar';
 import { CommandPalette } from './CommandPalette';
@@ -31,6 +35,7 @@ export function AppShell() {
 
 function Shell() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const tone = findNavItem(pathname)?.tone ?? 'violet';
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteMode, setPaletteMode] = useState<'search' | 'add'>('search');
   const openPalette = (mode: 'search' | 'add') => {
@@ -40,6 +45,7 @@ function Shell() {
   const [helpOpen, setHelpOpen] = useState(false);
 
   useUndoShortcut();
+  usePushHost();
   useGlobalShortcuts({ openPalette: () => openPalette('search'), openAdd: () => openPalette('add'), openHelp: () => setHelpOpen(true) });
 
   return (
@@ -47,7 +53,7 @@ function Shell() {
     <div className="mx-auto flex h-dvh max-w-[1680px] gap-3 overflow-hidden p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-3">
       <a
         href="#inhoud"
-        className="sr-only z-50 rounded-xl bg-accent px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
+        className="sr-only z-50 rounded-xl bg-brand px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
       >
         Naar de inhoud
       </a>
@@ -55,7 +61,7 @@ function Shell() {
       <div className="flex min-w-0 flex-1 flex-col gap-2 sm:gap-3">
         <Topbar onSearch={() => openPalette('search')} onAdd={() => openPalette('add')} onShortcuts={() => setHelpOpen(true)} />
         <ActingBar />
-        <main id="inhoud" className="panel flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[24px] sm:rounded-[28px]">
+        <main id="inhoud" className={cn('panel flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[24px] sm:rounded-[28px]', toneClass[tone])}>
           <motion.div
             key={pathname}
             initial={{ opacity: 0, y: 8 }}

@@ -1,14 +1,18 @@
 import { Link, useRouterState } from '@tanstack/react-router';
 import { motion } from 'motion/react';
+import type { CSSProperties } from 'react';
 import { findNavItem, useNav } from '@/app/nav';
 import { Logo } from '@/components/brand/LogoMark';
+import { toneClass } from '@/components/ui/Tile';
 import { cn } from '@/lib/cn';
+import { followPointer } from '@/lib/follow-pointer';
 import { SidebarStatus } from './SidebarStatus';
 
 export function Sidebar() {
   const { groups: navGroups } = useNav();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const active = findNavItem(pathname);
+  const rows = navGroups.reduce((n, g) => n + g.items.length, 0);
 
   return (
     <aside className="glass hidden w-[236px] shrink-0 flex-col rounded-[26px] text-fg lg:flex">
@@ -18,11 +22,16 @@ export function Sidebar() {
         </Link>
       </div>
 
-      <nav className="flex-1 space-y-2 overflow-y-auto [@media(max-height:820px)]:space-y-1.5 px-3 pb-1.5 [scrollbar-width:none]" aria-label="Hoofdmenu">
+      {/* Scrolt nooit: de rijen delen de beschikbare hoogte (cqh) en worden op een laag scherm vanzelf wat lager. */}
+      <nav
+        className="min-h-0 flex-1 overflow-clip px-3 pb-1.5 [container-type:size]"
+        style={{ '--row': `clamp(15px, calc((100cqh - ${navGroups.length * 25}px) / ${rows}), 32px)` } as CSSProperties}
+        aria-label="Hoofdmenu"
+      >
         {navGroups.map((group) => (
-          <div key={group.label}>
-            <p className="px-3 pb-0.5 text-[10px] [@media(max-height:820px)]:hidden font-semibold tracking-[0.12em] text-subtle uppercase">{group.label}</p>
-            <ul className="space-y-px">
+          <div key={group.label} className={cn('pb-2', toneClass[group.items[0]?.tone ?? 'violet'])}>
+            <p className="h-[17px] px-3 text-[10px] leading-[15px] font-semibold tracking-[0.12em] text-subtle uppercase">{group.label}</p>
+            <ul>
               {group.items.map((item) => {
                 const isActive = active?.id === item.id;
                 const Icon = item.icon;
@@ -31,9 +40,10 @@ export function Sidebar() {
                     <Link
                       to={item.path}
                       className={cn(
-                        'group relative flex h-7 items-center [@media(max-height:820px)]:h-6 gap-3 rounded-[10px] px-3 text-[13px] font-medium transition-colors duration-150',
-                        isActive ? 'text-white' : 'text-muted hover:bg-surface-2 hover:text-fg',
+                        'nav-link group relative flex h-[var(--row)] items-center gap-3 rounded-[10px] px-3 text-[min(13px,calc(var(--row)-3px))] font-medium transition-colors duration-150',
+                        isActive ? 'text-white' : 'text-muted hover:text-fg',
                       )}
+                      onPointerMove={followPointer}
                       aria-current={isActive ? 'page' : undefined}
                     >
                       {isActive && (
@@ -43,8 +53,8 @@ export function Sidebar() {
                           transition={{ type: 'spring', stiffness: 520, damping: 40 }}
                         />
                       )}
-                      <Icon className={cn('relative size-4 shrink-0', isActive ? 'text-white' : 'text-subtle group-hover:text-fg')} />
-                      <span className="relative truncate">{item.label}</span>
+                      <Icon className={cn('nav-icon relative size-4 shrink-0', isActive ? 'text-white' : 'text-[var(--tone)]')} />
+                      <span className="nav-label relative truncate">{item.label}</span>
                     </Link>
                   </li>
                 );

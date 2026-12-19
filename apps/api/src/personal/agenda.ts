@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type Database from 'better-sqlite3';
 import {
   addDays,
@@ -124,6 +124,16 @@ export interface ParsedEvent extends EventInput {
   exdates: string[];
   /** Bij een aangepaste keer van een reeks: welke keer. */
   recurrenceId: string | null;
+  /** Er stond een herhaling in die wij niet kennen. */
+  lostRule?: boolean;
+}
+
+/** Eén afspraak of hele reeks, zoals een gsm ze ziet: één bestand met een naam en een versie. */
+export interface DavObject {
+  name: string;
+  uid: string;
+  etag: string;
+  rows: EventRow[];
 }
 
 export class AgendaStore {
@@ -469,6 +479,80 @@ export class AgendaStore {
       return n;
     });
     return tx();
+  }
+
+  // ---------------------------------------------------------------- gsm-synchronisatie (CalDAV)
+
+  /** Alle afspraken van een agenda; een reeks met haar aangepaste keren is één object. */
+  davObjects(calendarId: number): Map<string, DavObject> {
+    const masters = this.sqlite.prepare('SELECT * FROM events WHERE calendar_id = ? AND parent_id IS NULL AND deleted_at IS NULL ORDER BY start, id').all(calendarId) as EventRow[];
+    const children = this.sqlite
+      .prepare('SELECT c.* FROM events c JOIN events p ON p.id = c.parent_id WHERE p.calendar_id = ? AND p.deleted_at IS NULL AND c.deleted_at IS NULL ORDER BY c.original_start')
+      .all(calendarId) as EventRow[];
+    const byParent = new Map<string, EventRow[]>();
+    for (const c of children) {
+      const list = byParent.get(c.parent_id!);
+      if (list) list.push(c);
+      else byParent.set(c.parent_id!, [c]);
+    }
+    const names = new Map((this.sqlite.prepare('SELECT uid, name FROM dav_names WHERE calendar_id = ?').all(calendarId) as { uid: string; name: string }[]).map((n) => [n.uid, n.name]));
+    const out = new Map<string, DavObject>();
+    for (const m of masters) {
+      const rows = [m, ...(byParent.get(m.id) ?? [])];
+      const name = names.get(m.uid) ?? `${/^[\w.@+-]{1,200}$/.test(m.uid) ? m.uid : createHash('sha256').update(m.uid).digest('hex').slice(0, 40)}.ics`;
+      // Alleen wat de gsm te zien krijgt telt mee voor de versie.
+      const seen = rows.map((r) => [r.uid, r.title, r.all_day, r.start, r.end, r.location, r.reminders, r.notes, r.url, r.labels, r.status, r.busy, r.rrule, r.exdates, r.original_start]);
+      if (!out.has(name)) out.set(name, { name, uid: m.uid, rows, etag: `"${createHash('sha256').update(JSON.stringify(seen)).digest('hex').slice(0, 32)}"` });
+    }
+    return out;
+  }
+
+  /**
+   * Een afspraak van een gsm bewaren. De gsm kent alleen de gewone velden; wat enkel in RawendOS
+   * bestaat (meeneemlijst, reistijd, met wie, kleur) blijft staan.
+   */
+  davPut(userId: number, calendarId: number, name: string, events: ParsedEvent[], existing: DavObject | undefined) {
+    const master = events.find((e) => !e.recurrenceId)!;
+    const merge = (e: ParsedEvent, own: EventRow | undefined): EventInput => {
+      const base: EventInput = own ? rowInput(own) : e;
+      const { title, allDay, start, end, location, notes, url, reminders, status, busy } = e;
+      return { ...base, calendarId, title, allDay, start, end, location, notes, url, reminders, status, busy, labels: e.labels.length ? e.labels : base.labels, rrule: e.recurrenceId ? null : e.rrule };
+    };
+    this.sqlite.transaction(() => {
+      const old = existing?.rows[0];
+      let id: string;
+      if (old) {
+        id = old.id;
+        this.write(id, merge(master, old), master.exdates);
+      } else {
+        id = this.insert(userId, merge(master, undefined), { uid: master.uid, exdates: master.exdates });
+        this.sqlite.prepare('INSERT OR REPLACE INTO dav_names (calendar_id, name, uid) VALUES (?, ?, ?)').run(calendarId, name, master.uid);
+      }
+      const kept = new Set<string>();
+      for (const e of events) {
+        if (!e.recurrenceId || kept.has(e.recurrenceId)) continue;
+        kept.add(e.recurrenceId);
+        const before = existing?.rows.find((r) => r.original_start === e.recurrenceId);
+        if (before) this.write(before.id, merge(e, before));
+        else this.insert(userId, merge(e, old), { uid: master.uid, parentId: id, originalStart: e.recurrenceId });
+      }
+      // Aangepaste keren die de gsm niet meer meestuurt, zijn daar teruggezet of gewist.
+      const drop = this.sqlite.prepare('UPDATE events SET deleted_at = ? WHERE id = ?');
+      for (const r of existing?.rows.slice(1) ?? []) if (!kept.has(r.original_start!)) drop.run(Date.now(), r.id);
+    })();
+  }
+
+  /** Valt er iets van deze afspraak of reeks tussen deze dagen (met een dag speling voor tijdzones)? */
+  touches(rows: EventRow[], from: LocalDate | null, to: LocalDate | null): boolean {
+    const start = addDays(from ?? '1970-01-01', -1);
+    // Zonder einddatum nemen we een reeks altijd mee.
+    if (!to) return !!rows[0]!.rrule || rows.some((r) => datePart(r.end) >= start);
+    return this.instances(rows, start, addDays(to, 1)).length > 0;
+  }
+
+  davDelete(userId: number, calendarId: number, object: DavObject) {
+    this.remove(userId, object.rows[0]!.id, 'all', null);
+    this.sqlite.prepare('DELETE FROM dav_names WHERE calendar_id = ? AND uid = ?').run(calendarId, object.uid);
   }
 
   /** Afspraken waarvoor herinneringen nodig zijn (eigen agenda's, niet geannuleerd). */

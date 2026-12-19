@@ -116,7 +116,7 @@ export function ServerWidget() {
         action={
           <div className="flex items-center gap-2">
             <SourceBadge />
-            <Link to="/server" className="hidden h-8 items-center gap-1 rounded-full bg-accent-soft px-3 text-[12.5px] font-medium text-accent hover:bg-accent hover:text-white sm:flex">
+            <Link to="/server" className="hidden h-8 items-center gap-1 rounded-full bg-accent-soft px-3 text-[12.5px] font-medium text-accent hover:bg-[var(--brand-2)] hover:text-white sm:flex">
               Details <ArrowRight className="size-3.5" />
             </Link>
           </div>

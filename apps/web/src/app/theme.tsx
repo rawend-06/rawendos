@@ -23,7 +23,7 @@ function apply(theme: Resolved) {
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
   // Kleur van de statusbalk op gsm volgt het thema.
-  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', theme === 'dark' ? '#060a14' : '#eef2fb'));
+  document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', theme === 'dark' ? '#0b0918' : '#e9e6fa'));
 }
 
 interface ThemeContextValue {

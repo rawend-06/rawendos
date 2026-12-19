@@ -170,6 +170,12 @@ export function adminRoutes(app: FastifyInstance, deps: { agent: AgentClient | n
     return agent().maintenance(task);
   });
 
+  app.get('/api/system/panel', () => agent().panel());
+  app.post('/api/system/panel/update', async (req) => {
+    confirm.require(req);
+    return agent().updatePanel();
+  });
+
   // ---------------------------------------------------------------- voorkeuren
 
   /** Alle huidige voorkeuren horen bij beheeronderdelen. */

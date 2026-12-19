@@ -28,6 +28,7 @@ import type {
   FileSearchResult,
   HealthReport,
   MaintenanceTask,
+  PanelInfo,
   TerminalSession,
   TerminalTarget,
   TrashItem,
@@ -185,6 +186,8 @@ export class AgentClient {
   updates = () => this.get<UpdatesInfo>('/v1/maintenance/updates', 45_000);
   systemLogs = (errorsOnly: boolean, since?: number, tail = 300) =>
     this.get<LogChunk>(`/v1/maintenance/logs?errors=${errorsOnly ? 1 : 0}&tail=${tail}${since ? `&since=${since}` : ''}`, 20_000);
+  panel = () => this.get<PanelInfo>('/v1/panel', 45_000);
+  updatePanel = () => this.request<{ ok: true }>('/v1/panel/update', { method: 'POST' });
   maintenance = (task: MaintenanceTask) => this.request<Job>(`/v1/maintenance/${task}`, { method: 'POST' });
 
   // ---------------------------------------------------------------- netwerk, firewall en energie

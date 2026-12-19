@@ -1,4 +1,5 @@
-import { CheckCheck, Trash2 } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { CheckCheck, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button } from '@/components/ui/Button';
@@ -26,7 +27,7 @@ export function NotificationsPage() {
         description={
           role === 'admin'
             ? 'Wat er gebeurde op je server, zoals een volle schijf of een te warme processor.'
-            : 'Je meldingen. Herinneringen voor agenda en taken komen hier later bij.'
+            : 'Herinneringen voor je agenda en taken, en andere berichten.'
         }
         actions={
           <div className="flex flex-wrap gap-2">
@@ -40,7 +41,8 @@ export function NotificationsPage() {
         }
       />
 
-      <div className="mb-3 inline-flex shrink-0 self-start rounded-full bg-sunken p-1" role="tablist" aria-label="Filter">
+      <div className="mb-3 flex shrink-0 items-center justify-between gap-3">
+      <div className="inline-flex rounded-full bg-sunken p-1" role="tablist" aria-label="Filter">
         {(
           [
             ['all', 'Alle'],
@@ -58,14 +60,16 @@ export function NotificationsPage() {
           </button>
         ))}
       </div>
+        <Link to="/instellingen" search={{ tab: 'notifications' }} className="flex items-center gap-1.5 text-[13px] font-medium text-accent hover:underline">
+          <SlidersHorizontal className="size-4" /> Instellen
+        </Link>
+      </div>
 
       <Card className="flex-1">
         <CardBody className="pt-4">
           {isLoading ? <div className="h-24 animate-pulse rounded-2xl bg-sunken" /> : <NotificationList items={items} />}
         </CardBody>
       </Card>
-
-      <p className="mt-2 hidden shrink-0 text-[12.5px] text-subtle sm:block">Per soort aan- en uitzetten en pushmeldingen op je gsm komen in fase 7.</p>
 
       <Dialog open={confirmClear} onOpenChange={setConfirmClear} title="Alle meldingen wissen?" description="Ze zijn daarna weg en komen niet terug.">
         <div className="flex justify-end gap-2">

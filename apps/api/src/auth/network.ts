@@ -1,4 +1,5 @@
 import { BlockList, isIP } from 'node:net';
+import type { FastifyRequest } from 'fastify';
 
 /**
  * Adressen van het thuisnetwerk en Tailscale. Het eerste account aanmaken mag
@@ -19,4 +20,13 @@ export function isTrustedNetwork(ip: string): boolean {
   const family = isIP(plain);
   if (family === 0) return false;
   return trusted.check(plain, family === 4 ? 'ipv4' : 'ipv6');
+}
+
+/**
+ * Komt dit verzoek van thuis? Zit er een proxy (Caddy) voor die we niet vertrouwen, dan zien we
+ * alleen het adres van die proxy en lijkt iedereen van thuis te komen. Dan zeggen we dus nee.
+ */
+export function isHomeRequest(req: FastifyRequest): boolean {
+  const viaUnknownProxy = req.headers['x-forwarded-for'] !== undefined && (req.ips?.length ?? 1) < 2;
+  return !viaUnknownProxy && isTrustedNetwork(req.ip);
 }

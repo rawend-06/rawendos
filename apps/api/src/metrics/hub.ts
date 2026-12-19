@@ -56,7 +56,7 @@ export class MetricsHub {
   constructor(
     private readonly agent: AgentClient,
     private readonly sqlite: Database.Database,
-    notifications: NotificationService,
+    private readonly notifications: NotificationService,
   ) {
     this.alerts = new AlertEngine(notifications);
   }
@@ -118,7 +118,27 @@ export class MetricsHub {
     this.minuteBucket.points.push(point);
 
     this.alerts.check(snapshot);
+    this.checkRestart(snapshot);
     this.emit({ type: 'snapshot', data: snapshot });
+  }
+
+  /** Wanneer de server opstartte, of null zolang we dat nog niet gelezen hebben. */
+  private boot: number | null = null;
+
+  /**
+   * Is de server herstart? RawendOS herstart dan zelf mee, dus bewaren we het opstartmoment in de
+   * database en vergelijken we het bij de eerste meting.
+   */
+  private checkRestart(s: MetricsSnapshot) {
+    if (s.source !== 'linux') return;
+    const boot = s.time - s.uptime * 1000;
+    this.boot ??= Number((this.sqlite.prepare("SELECT value FROM settings WHERE key = 'server.boot'").get() as { value: string } | undefined)?.value ?? 0);
+    // Kleine verschillen komen van de klok die bijgesteld wordt.
+    if (Math.abs(boot - this.boot) < 2 * MINUTE) return;
+    const restarted = this.boot > 0 && boot > this.boot && s.uptime < 3600;
+    this.boot = boot;
+    this.sqlite.prepare("INSERT INTO settings (key, value) VALUES ('server.boot', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(String(Math.round(boot)));
+    if (restarted) this.notifications.notifyAdmins({ kind: 'server.restart', level: 'success', title: 'Server is herstart', body: 'De herstart is gelukt en RawendOS draait weer.' });
   }
 
   private flushMinute() {

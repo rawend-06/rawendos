@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { WebSocketServer } from 'ws';
 import { FileManager, FileStream } from './admin/files';
 import { DemoMaintenance, LinuxMaintenance } from './admin/maintenance';
+import { Panel } from './admin/panel';
 import { adminRoutes } from './admin/routes';
 import { TerminalManager } from './admin/terminal';
 import { timingSafeEqual } from 'node:crypto';
@@ -77,7 +78,7 @@ const maintenance =
 const dbDeps = { runtime, jobs: hosting.jobs, dataDir: hostingCfg.dataDir, roots: () => fileRoots };
 const routes = [
   ...hostingRoutes(hosting),
-  ...adminRoutes({ files, terminal, maintenance, snapshot: () => collector.snapshot(), maxUpload: hostingCfg.maxUpload }),
+  ...adminRoutes({ files, terminal, maintenance, hosting, panel: new Panel(process.env.RAWENDOS_APP_DIR || null), snapshot: () => collector.snapshot(), maxUpload: hostingCfg.maxUpload }),
   // Fase 5: netwerk, toestellen, firewall en stroommeters.
   ...networkRoutes(mode === 'linux' ? new LinuxNetwork(runtime) : new DemoNetwork()),
   // Fase 6: printer, databases en apps. (Delen gebeurt volledig in de API.)

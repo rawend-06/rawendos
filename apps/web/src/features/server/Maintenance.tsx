@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, CircleHelp, Download, Eraser, FileText, Power, RefreshCw, Wrench, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleHelp, Download, Eraser, FileText, Power, RefreshCw, Sparkles, Wrench, XCircle } from 'lucide-react';
 import { useState } from 'react';
 import type { HealthStatus, MaintenanceTask } from '@rawendos/shared';
 import { Badge } from '@/components/ui/Badge';
@@ -15,6 +15,7 @@ import { JobDialog } from '@/features/hosting/SiteDialogs';
 import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { relativeTime } from '@/lib/format';
+import { PanelUpdateDialog } from './PanelUpdate';
 
 const statusIcon: Record<HealthStatus, React.ReactNode> = {
   ok: <CheckCircle2 className="size-4 text-success" />,
@@ -32,6 +33,7 @@ export function MaintenanceCard() {
   const [job, setJob] = useState<{ id: string; task: MaintenanceTask } | null>(null);
   const [ask, setAsk] = useState<MaintenanceTask | null>(null);
   const [logs, setLogs] = useState(false);
+  const [panel, setPanel] = useState(false);
   const items = health.data?.items ?? [];
   const bad = items.filter((i) => i.status === 'error').length;
   const warn = items.filter((i) => i.status === 'warning').length;
@@ -90,6 +92,9 @@ export function MaintenanceCard() {
           <Button size="sm" variant="danger" icon={<Power className="size-3.5" />} onClick={() => setAsk('reboot')}>
             Herstarten
           </Button>
+          <Button size="sm" className="col-span-2" icon={<Sparkles className="size-3.5" />} onClick={() => setPanel(true)}>
+            RawendOS bijwerken
+          </Button>
         </div>
       </CardBody>
 
@@ -103,6 +108,7 @@ export function MaintenanceCard() {
         }}
       />
       <LogsDialog open={logs} onClose={() => setLogs(false)} />
+      <PanelUpdateDialog open={panel} onClose={() => setPanel(false)} />
     </Card>
   );
 }

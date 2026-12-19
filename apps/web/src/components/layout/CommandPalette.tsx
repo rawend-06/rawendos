@@ -33,7 +33,7 @@ import { quickKindLabel, quickMissing, quickSummary, useQuickAdd } from '@/featu
 import { api } from '@/lib/api';
 import { useNav } from '@/app/nav';
 import { useTheme } from '@/app/theme';
-import { Badge, Kbd } from '@/components/ui/Badge';
+import { Kbd } from '@/components/ui/Badge';
 import { Dialog } from '@/components/ui/Dialog';
 import { useLogout } from '@/features/auth/queries';
 
@@ -226,7 +226,6 @@ export function CommandPalette({ open, onOpenChange, onShowShortcuts, mode = 'se
                   onSelect={() => run(() => void navigate({ to: item.path }))}
                   trailing={
                     <span className="flex items-center gap-2">
-                      {item.phase > 6 && <Badge className="max-sm:hidden">fase {item.phase}</Badge>}
                       <span className="hidden items-center gap-1 sm:flex">
                         <Kbd>g</Kbd>
                         <Kbd>{item.key}</Kbd>

@@ -1,7 +1,8 @@
 import { createContext, useContext } from 'react';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AuthStatus, LoginInput, LoginResult, PublicUser, SessionInfo, TwoFactorSetup } from '@rawendos/shared';
+import type { AuthStatus, LoginInput, LoginResult, PublicUser, SessionInfo, SetupInput, TwoFactorSetup } from '@rawendos/shared';
 import { api } from '@/lib/api';
+import { passkeyLogin } from './passkeys';
 
 export const authStatusQuery = queryOptions({
   queryKey: ['auth', 'status'],
@@ -25,13 +26,13 @@ export function useUser(): PublicUser {
   return user;
 }
 
+const blank = { setupRequired: false, setupAllowed: false, setupCode: false, passkeys: false, actor: null };
+
 function useSetUser() {
   const qc = useQueryClient();
   return (user: PublicUser | null) =>
     qc.setQueryData<AuthStatus>(authStatusQuery.queryKey, (old) => ({
-      setupRequired: false,
-      setupAllowed: false,
-      actor: null,
+      ...blank,
       ...old,
       user,
     }));
@@ -41,6 +42,16 @@ export function useLogin() {
   const setUser = useSetUser();
   return useMutation({
     mutationFn: (input: LoginInput) => api.post<LoginResult>('/api/auth/login', input),
+    onSuccess: (result) => {
+      if (result.status === 'ok') setUser(result.user);
+    },
+  });
+}
+
+export function usePasskeyLogin() {
+  const setUser = useSetUser();
+  return useMutation({
+    mutationFn: passkeyLogin,
     onSuccess: (result) => {
       if (result.status === 'ok') setUser(result.user);
     },
@@ -60,11 +71,11 @@ export function useTwoFactorLogin() {
 export function useSetup() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: { username: string; displayName: string; password: string }) =>
+    mutationFn: (input: SetupInput) =>
       api.post<LoginResult>('/api/auth/setup', input),
     onSuccess: (result) => {
       if (result.status === 'ok') {
-        qc.setQueryData<AuthStatus>(authStatusQuery.queryKey, { setupRequired: false, setupAllowed: false, user: result.user, actor: null });
+        qc.setQueryData<AuthStatus>(authStatusQuery.queryKey, { ...blank, user: result.user });
       }
     },
   });
@@ -78,7 +89,9 @@ export function useLogout() {
       // Alle gegevens van de sessie weggooien. De status zelf blijft bestaan (en wordt
       // bijgewerkt), anders merkt de app niet dat je bent uitgelogd.
       qc.removeQueries({ predicate: (q) => q.queryHash !== authStatusHash });
-      qc.setQueryData<AuthStatus>(authStatusQuery.queryKey, { setupRequired: false, setupAllowed: false, user: null, actor: null });
+      qc.setQueryData<AuthStatus>(authStatusQuery.queryKey, (old) => ({ ...blank, passkeys: old?.passkeys ?? false, user: null }));
+      // Het cijfertje op het app-icoon hoort bij wie ingelogd was.
+      void navigator.clearAppBadge?.().catch(() => {});
     },
   });
 }

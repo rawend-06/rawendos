@@ -34,25 +34,28 @@ const isAdminPath = (url: string) => {
 };
 
 /**
- * Wat de beheerder niet kan in het account van iemand anders: wachtwoord, 2FA, toestellen en
- * deelsleutels. Daarmee zou je de gebruiker buitensluiten of ongemerkt toegang houden.
+ * Wat de beheerder niet kan in het account van iemand anders: wachtwoord, 2FA, toestellen,
+ * passkeys, app-wachtwoorden, pushmeldingen en deelsleutels. Daarmee zou je de gebruiker buitensluiten of ongemerkt toegang houden.
  */
-const OWNER_ONLY = ['/api/auth/password', '/api/auth/two-factor', '/api/auth/sessions', '/api/auth/confirm', '/api/share-keys'];
+const OWNER_ONLY = ['/api/auth/password', '/api/auth/two-factor', '/api/auth/sessions', '/api/auth/confirm', '/api/auth/passkeys', '/api/share-keys', '/api/app-passwords', '/api/push'];
 const isOwnerOnly = (route: string) => OWNER_ONLY.some((p) => route === p || route.startsWith(`${p}/`));
 
-export function setSessionCookie(reply: FastifyReply, config: Config, token: string, persistent: boolean) {
+/** Een beveiligde cookie werkt niet op het lokale http-adres; daar gebruiken we dan een gewone. */
+const secureCookie = (req: FastifyRequest, config: Config) => (config.cookieSecure === 'auto' ? req.protocol === 'https' : config.cookieSecure);
+
+export function setSessionCookie(req: FastifyRequest, reply: FastifyReply, config: Config, token: string, persistent: boolean) {
   reply.setCookie(SESSION_COOKIE, token, {
     path: '/',
     httpOnly: true,
     sameSite: 'lax',
-    secure: config.cookieSecure,
+    secure: secureCookie(req, config),
     // Zonder maxAge verdwijnt de cookie als de browser sluit.
     maxAge: persistent ? PERSISTENT_TTL / 1000 : undefined,
   });
 }
 
-export function clearSessionCookie(reply: FastifyReply, config: Config) {
-  reply.clearCookie(SESSION_COOKIE, { path: '/', httpOnly: true, sameSite: 'lax', secure: config.cookieSecure });
+export function clearSessionCookie(req: FastifyRequest, reply: FastifyReply, config: Config) {
+  reply.clearCookie(SESSION_COOKIE, { path: '/', httpOnly: true, sameSite: 'lax', secure: secureCookie(req, config) });
 }
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);

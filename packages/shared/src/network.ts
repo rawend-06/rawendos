@@ -62,7 +62,7 @@ export const networkSettingsSchema = z.object({
   down: mbit,
   up: mbit,
   /** Extra domeinen om te controleren, naast die van je websites. */
-  domains: z.array(domainSchema).max(20).default(['paneel.example.com']),
+  domains: z.array(domainSchema).max(20).default([]),
 });
 export type NetworkSettings = z.infer<typeof networkSettingsSchema>;
 

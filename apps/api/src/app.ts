@@ -16,10 +16,14 @@ import { PrinterService } from './printer/service';
 import { shareRoutes } from './share/routes';
 import { ShareStore } from './share/store';
 import { ConfirmStore, confirmRoutes } from './auth/confirm';
+import { passkeyRoutes } from './auth/passkeys';
 import { registerAuthGuard } from './auth/plugin';
 import { authRoutes } from './auth/routes';
 import { AuthService } from './auth/service';
+import { SetupCode } from './auth/setup-code';
 import { loadConfig, type Config } from './config';
+import { AppPasswords } from './dav/passwords';
+import { davRoutes } from './dav/routes';
 import { openDatabase } from './db/client';
 import { HttpError } from './lib/http';
 import { hostingRoutes } from './hosting/routes';
@@ -36,10 +40,11 @@ import { NetworkStore } from './network/store';
 import { notificationRoutes } from './notifications/routes';
 import { personalRoutes } from './personal/routes';
 import { PersonalService } from './personal/service';
+import { PushService, type PushSender } from './notifications/push';
 import { NotificationService } from './notifications/service';
 import { userRoutes } from './users/routes';
 
-export async function buildApp(overrides: Partial<Config> = {}) {
+export async function buildApp(overrides: Partial<Config> = {}, testing: { pushSender?: PushSender } = {}) {
   const config = loadConfig(overrides);
   const { db, sqlite } = openDatabase(config.dataDir);
 
@@ -103,13 +108,15 @@ export async function buildApp(overrides: Partial<Config> = {}) {
 
   const authService = new AuthService(db);
   registerAuthGuard(app, authService);
-  authRoutes(app, { config, service: authService });
+  authRoutes(app, { config, service: authService, setupCode: new SetupCode(config.dataDir) });
   const confirm = new ConfirmStore();
   confirmRoutes(app, { store: confirm, service: authService });
+  passkeyRoutes(app, { config, service: authService, confirm, sqlite });
 
   userRoutes(app, authService, confirm);
 
-  const notifications = new NotificationService(sqlite, () => authService.adminIds());
+  const push = new PushService(sqlite, config.publicUrl, testing.pushSender);
+  const notifications = new NotificationService(sqlite, () => authService.adminIds(), push);
   const agent = config.agentUrl ? new AgentClient(config.agentUrl, config.agentToken) : null;
   const hub = agent ? new MetricsHub(agent, sqlite, notifications) : null;
   if (hub) {
@@ -117,7 +124,7 @@ export async function buildApp(overrides: Partial<Config> = {}) {
     app.addHook('preClose', async () => hub.stop());
   }
   metricsRoutes(app, { hub, agent, notifications });
-  notificationRoutes(app, notifications);
+  notificationRoutes(app, notifications, push);
   layoutRoutes(app, sqlite);
 
   // Fase 2: websites, containers en bereikbaarheid.
@@ -136,7 +143,7 @@ export async function buildApp(overrides: Partial<Config> = {}) {
 
   // Fase 5: thuisnetwerk, toestellen, firewall en energie.
   const network = new NetworkService(new NetworkStore(sqlite), agent, hub, notifications, config.timeZone);
-  networkRoutes(app, { service: network, confirm, sites: siteStore });
+  networkRoutes(app, { service: network, confirm, sites: siteStore, publicUrl: config.publicUrl });
   if (config.env !== 'test') {
     app.addHook('onReady', async () => network.start());
     app.addHook('preClose', async () => network.stop());
@@ -144,6 +151,9 @@ export async function buildApp(overrides: Partial<Config> = {}) {
 
   // Fase 4: persoonlijke hub (agenda, taken, notities, aftellen, uitgaven).
   const personal = new PersonalService(sqlite, notifications, config.timeZone);
+
+  // Fase 7: agenda op je gsm of laptop (CalDAV).
+  davRoutes(app, { agenda: personal.agenda, passwords: new AppPasswords(sqlite), timeZone: config.timeZone, origin: config.publicUrl });
 
   // Fase 6: delen, printer, databases en apps.
   const shares = new ShareStore(sqlite, config.shareDir, { maxFile: config.shareMaxFile, quota: config.shareQuota });

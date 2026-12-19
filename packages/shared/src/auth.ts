@@ -9,6 +9,9 @@ export const usernameSchema = z
   .max(32, 'Maximaal 32 tekens')
   .regex(/^[a-zA-Z0-9._-]+$/, 'Alleen letters, cijfers, punt, streepje en liggend streepje');
 
+/** Komt van install.sh; maakt dat alleen wie op de server kan het eerste account maakt. */
+export const setupCodeSchema = z.string().trim().max(64);
+
 export const displayNameSchema = z.string().trim().min(1, 'Vul een naam in').max(48, 'Maximaal 48 tekens');
 
 export const passwordSchema = z
@@ -20,6 +23,7 @@ export const setupSchema = z.object({
   username: usernameSchema,
   displayName: displayNameSchema,
   password: passwordSchema,
+  code: setupCodeSchema.optional(),
 });
 export type SetupInput = z.infer<typeof setupSchema>;
 
@@ -114,6 +118,10 @@ export interface AuthStatus {
   setupRequired: boolean;
   /** Instellen mag alleen vanaf het thuisnetwerk of Tailscale. */
   setupAllowed: boolean;
+  /** Bij het instellen is de code van het installatiescript nodig. */
+  setupCode: boolean;
+  /** Op dit adres kan je inloggen met Face ID of vingerafdruk. */
+  passkeys: boolean;
   user: PublicUser | null;
   /** De beheerder die nu het account van `user` geopend heeft (anders null). */
   actor: Pick<PublicUser, 'id' | 'displayName'> | null;
@@ -131,6 +139,28 @@ export interface SessionInfo {
   lastSeenAt: number;
   current: boolean;
 }
+
+// ---------------------------------------------------------------- passkeys (Face ID, vingerafdruk)
+
+export interface PasskeyInfo {
+  id: string;
+  name: string;
+  createdAt: number;
+  lastUsedAt: number | null;
+}
+
+export interface PasskeyList {
+  /** Passkeys horen bij één adres; elders kan je ze niet maken of gebruiken. */
+  origin: string;
+  items: PasskeyInfo[];
+}
+
+export const passkeyNameSchema = z.string().trim().min(1, 'Geef een naam').max(40, 'Maximaal 40 tekens');
+
+/** Het antwoord van de browser; @simplewebauthn controleert de inhoud. */
+const credentialSchema = z.looseObject({ id: z.string().min(1).max(1400), rawId: z.string().max(1400), type: z.literal('public-key'), response: z.looseObject({}) });
+export const passkeyRegisterSchema = z.object({ name: passkeyNameSchema, response: credentialSchema });
+export const passkeyLoginSchema = z.object({ ticket: z.string().min(16).max(128), response: credentialSchema, remember: z.boolean().default(true) });
 
 export interface TwoFactorSetup {
   secret: string;

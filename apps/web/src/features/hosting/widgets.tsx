@@ -8,7 +8,7 @@ import { pct, StatusBadge } from './parts';
 import { useContainers, useSites } from './queries';
 
 const more = (to: '/websites' | '/containers') => (
-  <Link to={to} className="flex h-8 items-center gap-1 rounded-full bg-accent-soft px-3 text-[12.5px] font-medium text-accent hover:bg-accent hover:text-white">
+  <Link to={to} className="flex h-8 items-center gap-1 rounded-full bg-accent-soft px-3 text-[12.5px] font-medium text-accent hover:bg-[var(--brand-2)] hover:text-white">
     Alle <ArrowRight className="size-3.5" />
   </Link>
 );

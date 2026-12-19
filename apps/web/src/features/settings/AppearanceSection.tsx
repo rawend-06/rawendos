@@ -42,7 +42,7 @@ export function AppearanceSection() {
                 {active && (
                   <motion.span
                     layoutId="theme-check"
-                    className="absolute top-3 right-3 grid size-5 place-items-center rounded-full bg-accent text-white"
+                    className="absolute top-3 right-3 grid size-5 place-items-center rounded-full bg-brand text-white"
                   >
                     <Check className="size-3" strokeWidth={3} />
                   </motion.span>
@@ -59,12 +59,12 @@ export function AppearanceSection() {
 
 function ThemePreview({ kind }: { kind: ThemePreference }) {
   const panel = (dark: boolean) => (
-    <div className={cn('flex h-full gap-1 p-1.5', dark ? 'bg-[#0b1020]' : 'bg-[#e9eefb]')}>
+    <div className={cn('flex h-full gap-1 p-1.5', dark ? 'bg-[#131025]' : 'bg-[#e9e6fa]')}>
       <div className={cn('w-1/4 rounded-md', dark ? 'bg-white/8' : 'bg-white/90')} />
       <div className="flex flex-1 flex-col gap-1">
         <div className={cn('h-2 rounded', dark ? 'bg-white/8' : 'bg-white/90')} />
         <div className={cn('flex-1 rounded-md', dark ? 'bg-white/6' : 'bg-white/80')}>
-          <div className="m-1 h-1.5 w-1/2 rounded-full bg-[#5b7fff]" />
+          <div className="m-1 h-1.5 w-1/2 rounded-full bg-[#7c5cff]" />
         </div>
       </div>
     </div>

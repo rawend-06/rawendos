@@ -24,8 +24,8 @@ export default defineConfig({
         scope: '/',
         display: 'standalone',
         orientation: 'any',
-        background_color: '#070716',
-        theme_color: '#070716',
+        background_color: '#0b0918',
+        theme_color: '#0b0918',
         categories: ['productivity', 'utilities'],
         icons: [
           { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
@@ -41,10 +41,10 @@ export default defineConfig({
         },
       },
       workbox: {
-        importScripts: ['/share-target.js'],
+        importScripts: ['/share-target.js', '/push.js'],
         navigateFallback: '/index.html',
         // API-verzoeken nooit uit de cache: altijd live gegevens.
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/dav/, /^\/\.well-known\//],
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // Alleen Latijnse lettertypes vooraf bewaren; andere schriften laadt de browser zelf als nodig.
         globIgnores: ['**/*-{cyrillic,cyrillic-ext,greek,greek-ext,vietnamese}-*.woff2'],
@@ -60,6 +60,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': { target: API_URL, changeOrigin: false, xfwd: true, ws: true },
+      '/dav': { target: API_URL, changeOrigin: false, xfwd: true },
     },
   },
   build: {

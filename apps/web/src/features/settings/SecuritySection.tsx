@@ -1,7 +1,7 @@
 import { Deck } from '@/components/layout/Deck';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'motion/react';
-import { Copy, Download, Fingerprint, Laptop, LogOut, ShieldCheck, Smartphone, Tablet } from 'lucide-react';
+import { Copy, Download, Laptop, LogOut, ShieldCheck, Smartphone, Tablet } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { SessionInfo, TwoFactorSetup } from '@rawendos/shared';
 import { Badge } from '@/components/ui/Badge';
@@ -22,21 +22,14 @@ import {
 } from '@/features/auth/queries';
 import { errorMessage } from '@/lib/api';
 import { relativeTime } from '@/lib/format';
+import { PasskeysCard } from './PasskeysCard';
 
 export function SecuritySection() {
   return (
     <Deck className="grid-cols-2 grid-rows-[minmax(0,1fr)_auto]" labels={['Tweestapsverificatie', 'Toestellen', 'Face ID']}>
       <TwoFactorCard />
       <SessionsCard />
-      <Card className="lg:col-span-2">
-        <CardHeader
-          icon={<Fingerprint />}
-          title="Face ID of vingerafdruk"
-          description="Inloggen met je gsm of laptop zonder wachtwoord (passkeys). Werkt via https://paneel.example.com."
-          action={<Badge tone="accent">fase 7</Badge>}
-          className="pb-4"
-        />
-      </Card>
+      <PasskeysCard className="lg:col-span-2" />
     </Deck>
   );
 }
@@ -246,6 +239,8 @@ function SessionsCard() {
   const revoke = useRevokeSession();
   const revokeOthers = useRevokeOtherSessions();
   const others = sessions?.filter((s) => !s.current).length ?? 0;
+  // Via https hoort hier een adres van internet of thuis te staan, niet dat van Docker zelf.
+  const masked = window.location.protocol === 'https:' && /^172\.(1[6-9]|2\d|3[01])\./.test(sessions?.find((s) => s.current)?.ip ?? '');
 
   return (
     <Card>
@@ -268,6 +263,11 @@ function SessionsCard() {
         }
       />
       <CardBody>
+        {masked && (
+          <p className="mb-2 rounded-2xl bg-warning/10 p-3 text-[12.5px] leading-relaxed text-warning">
+            RawendOS ziet hier het adres van Docker in plaats van dat van jou. Daardoor blokkeren foute pogingen iedereen tegelijk. Meestal komt dit door IPv6 in Docker.
+          </p>
+        )}
         <ul className="divide-y divide-line">
           {isLoading &&
             [0, 1].map((i) => (

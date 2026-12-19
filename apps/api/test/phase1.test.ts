@@ -118,7 +118,7 @@ describe('meldingen-API', () => {
   const notes = () => built.notifications as NotificationService;
 
   it('leest, markeert en wist meldingen', async () => {
-    const a = notes().create(1, { kind: 'test', level: 'info', title: 'Eerste' });
+    const a = notes().create(1, { kind: 'test', level: 'info', title: 'Eerste' })!;
     notes().create(1, { kind: 'test', level: 'info', title: 'Tweede' });
     let list = (await app.inject({ url: '/api/notifications', headers: { cookie } })).json();
     expect(list.unread).toBe(2);

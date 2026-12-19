@@ -16,7 +16,7 @@ import { undoable } from './undo';
 
 function More({ to, children }: { to: '/agenda' | '/taken' | '/aftellen' | '/notities' | '/morgen'; children: ReactNode }) {
   return (
-    <Link to={to} className="flex h-8 items-center gap-1 rounded-full bg-accent-soft px-3 text-[12.5px] font-medium text-accent hover:bg-accent hover:text-white">
+    <Link to={to} className="flex h-8 items-center gap-1 rounded-full bg-accent-soft px-3 text-[12.5px] font-medium text-accent hover:bg-[var(--brand-2)] hover:text-white">
       {children} <ArrowRight className="size-3.5" />
     </Link>
   );

@@ -23,7 +23,7 @@ let hosting: HostingService;
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'rawendos-fase6-'));
   const config: HostingConfig = {
-    sitesDir: join(root, 'sites'), homeDir: join(root, 'home'), dataDir: join(root, 'data'), caddyDir: join(root, 'caddy'), caddySitesRoot: '/srv/sites',
+    sitesDir: join(root, 'sites'), homeDir: join(root, 'home'), dataDir: join(root, 'data'), caddyDir: join(root, 'caddy'), caddyInline: null, caddySitesRoot: '/srv/sites',
     upstreamHost: '172.17.0.1', caddyContainer: 'caddy', caddyfile: '/etc/caddy/Caddyfile', uid: null, gid: null, maxUpload: 1024 * 1024, keepBackups: 2,
   };
   hosting = new HostingService(config, new DemoRuntime());

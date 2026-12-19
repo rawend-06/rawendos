@@ -1,18 +1,22 @@
 import { useNavigate } from '@tanstack/react-router';
 import { AnimatePresence, motion, useAnimationControls } from 'motion/react';
-import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Fingerprint, ShieldCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Field } from '@/components/ui/Field';
+import { isCancelled } from '@/features/admin/confirm';
 import { errorMessage } from '@/lib/api';
 import { AuthLayout } from './AuthLayout';
-import { useLogin, useTwoFactorLogin } from './queries';
+import { passkeysSupported } from './passkeys';
+import { useAuthStatus, useLogin, usePasskeyLogin, useTwoFactorLogin } from './queries';
 
 export function LoginPage({ redirect }: { redirect?: string }) {
   const navigate = useNavigate();
   const login = useLogin();
   const twoFactor = useTwoFactorLogin();
+  const passkey = usePasskeyLogin();
+  const { data: status } = useAuthStatus();
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -27,6 +31,11 @@ export function LoginPage({ redirect }: { redirect?: string }) {
   const fail = (e: unknown) => {
     setError(errorMessage(e));
     void shake.start({ x: [0, -9, 9, -6, 6, -3, 0], transition: { duration: 0.42 } });
+  };
+
+  const usePasskey = () => {
+    setError(null);
+    passkey.mutate(remember, { onSuccess: done, onError: (e) => !isCancelled(e) && fail(e) });
   };
 
   const submitPassword = (e: FormEvent) => {
@@ -114,6 +123,11 @@ export function LoginPage({ redirect }: { redirect?: string }) {
               <Button type="submit" variant="primary" size="lg" className="w-full" loading={login.isPending}>
                 Inloggen <ArrowRight className="size-4" />
               </Button>
+              {status?.passkeys && passkeysSupported() && (
+                <Button size="lg" className="w-full" icon={<Fingerprint className="size-5" />} loading={passkey.isPending} onClick={usePasskey}>
+                  Face ID of vingerafdruk
+                </Button>
+              )}
             </motion.form>
           ) : (
             <motion.form

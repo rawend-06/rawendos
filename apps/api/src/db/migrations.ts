@@ -410,6 +410,51 @@ const migrations: string[] = [
   UPDATE users SET owner = 1 WHERE id = (SELECT MIN(id) FROM users WHERE role = 'admin');
   CREATE UNIQUE INDEX users_owner ON users(owner) WHERE owner = 1;
   `,
+  // 10: fase 7 - pushmeldingen, passkeys en app-wachtwoorden voor de agenda
+  `
+  CREATE TABLE push_subscriptions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    session_id TEXT NOT NULL,
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    label TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX push_user ON push_subscriptions(user_id);
+  CREATE INDEX push_session ON push_subscriptions(session_id);
+  -- Uitgelogd (hier of op afstand)? Dan ook geen meldingen meer. Een sessie die vanzelf verloopt telt niet.
+  CREATE TRIGGER sessions_push AFTER DELETE ON sessions WHEN OLD.expires_at > CAST(strftime('%s', 'now') AS INTEGER) * 1000
+  BEGIN DELETE FROM push_subscriptions WHERE session_id = OLD.id; END;
+  CREATE TABLE passkeys (
+    id TEXT PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    public_key BLOB NOT NULL,
+    counter INTEGER NOT NULL,
+    transports TEXT NOT NULL DEFAULT '[]',
+    created_at INTEGER NOT NULL,
+    last_used_at INTEGER
+  );
+  CREATE INDEX passkeys_user ON passkeys(user_id);
+  CREATE TABLE app_passwords (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    hash TEXT NOT NULL UNIQUE,
+    created_at INTEGER NOT NULL,
+    last_used_at INTEGER
+  );
+  -- Hoe een gsm een afspraak noemt (<naam>.ics), als dat anders is dan haar uid.
+  CREATE TABLE dav_names (
+    calendar_id INTEGER NOT NULL REFERENCES calendars(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    uid TEXT NOT NULL,
+    PRIMARY KEY (calendar_id, name),
+    UNIQUE (calendar_id, uid)
+  );
+  `,
 ];
 
 /** `target` is alleen voor tests: stoppen bij een oudere versie. */

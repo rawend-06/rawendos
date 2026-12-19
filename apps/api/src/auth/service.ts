@@ -1,7 +1,7 @@
 import { and, count, eq, gt, isNull, lt, max, ne } from 'drizzle-orm';
 import type { ManagedUser, PublicUser, Role, SessionInfo } from '@rawendos/shared';
 import type { Db } from '../db/client';
-import { recoveryCodes, sessions, users, type UserRow } from '../db/schema';
+import { appPasswords, passkeys, recoveryCodes, sessions, users, type UserRow } from '../db/schema';
 import { generateRecoveryCode, normalizeRecoveryCode, randomToken, sha256 } from './crypto';
 import { deviceLabel } from './device-label';
 
@@ -28,6 +28,17 @@ export class AuthService {
 
   hasUsers(): boolean {
     return this.db.select({ id: users.id }).from(users).limit(1).get() !== undefined;
+  }
+
+  hasPasskeys(): boolean {
+    return this.db.select({ id: passkeys.id }).from(passkeys).limit(1).get() !== undefined;
+  }
+
+  /** Alles waarmee je zonder wachtwoord binnen kan: sessies, passkeys en app-wachtwoorden. */
+  revokeAccess(userId: number) {
+    this.deleteAllSessions(userId);
+    this.db.delete(passkeys).where(eq(passkeys.userId, userId)).run();
+    this.db.delete(appPasswords).where(eq(appPasswords.userId, userId)).run();
   }
 
   findUserByName(username: string): UserRow | undefined {

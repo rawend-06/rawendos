@@ -15,7 +15,7 @@ export function SetupPage() {
   const navigate = useNavigate();
   const { data: status } = useAuthStatus();
   const setup = useSetup();
-  const [form, setForm] = useState({ displayName: '', username: '', password: '', confirm: '' });
+  const [form, setForm] = useState({ displayName: '', username: '', password: '', confirm: '', code: decodeURIComponent(window.location.hash.slice(1)) });
   const [error, setError] = useState<string | null>(null);
 
   const update = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -61,6 +61,18 @@ export function SetupPage() {
             <h1 className="text-[24px] font-semibold tracking-[-0.025em]">Welkom bij RawendOS</h1>
             <p className="mt-1 text-sm text-muted">Maak je account aan. Dit doe je maar één keer.</p>
           </div>
+          {status?.setupCode && (
+            <Field
+              label="Installatiecode"
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              value={form.code}
+              onChange={update('code')}
+              hint="Staat in het venster waar je install.sh draaide. Zo ben jij zeker de eigenaar."
+              required
+            />
+          )}
           <Field label="Je naam" autoComplete="name" value={form.displayName} onChange={update('displayName')} autoFocus required />
           <Field
             label="Gebruikersnaam"
@@ -88,7 +100,7 @@ export function SetupPage() {
           <Button type="submit" variant="primary" size="lg" className="w-full" loading={setup.isPending}>
             Account aanmaken
           </Button>
-          <p className="text-center text-xs text-subtle">Zet daarna meteen tweestapsverificatie aan via Instellingen.</p>
+          <p className="text-center text-xs text-subtle">Dit eerste account is de eigenaar. Zet daarna meteen tweestapsverificatie aan via Instellingen.</p>
         </form>
       </Card>
     </AuthLayout>

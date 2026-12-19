@@ -18,11 +18,11 @@ export const toneClass: Record<Tone, string> = {
   slate: 'tone-slate',
 };
 
-/** Gekleurde tegel met een icoon erin; `soft` = lichte tint in plaats van vol verloop. */
-export function Tile({ tone = 'violet', size = 36, soft, children, className }: { tone?: Tone; size?: number; soft?: boolean; children: ReactNode; className?: string }) {
+/** Gekleurde tegel met een icoon erin; `soft` = lichte tint in plaats van vol verloop. Zonder `tone` telt de kleur van de omgeving. */
+export function Tile({ tone, size = 36, soft, children, className }: { tone?: Tone; size?: number; soft?: boolean; children: ReactNode; className?: string }) {
   return (
     <span
-      className={cn('grid shrink-0 place-items-center', soft ? 'tile-soft' : 'tile', toneClass[tone], className)}
+      className={cn('grid shrink-0 place-items-center', soft ? 'tile-soft' : 'tile', tone && toneClass[tone], className)}
       style={{ width: size, height: size, borderRadius: size * 0.32 }}
       aria-hidden
     >

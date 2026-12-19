@@ -1,5 +1,5 @@
-import { readFile, rm, writeFile, mkdir } from 'node:fs/promises';
-import { join, relative, sep } from 'node:path';
+import { copyFile, readdir, readFile, rm, writeFile, mkdir } from 'node:fs/promises';
+import { basename, dirname, join, relative, sep } from 'node:path';
 import type { RouteInput } from '@rawendos/shared';
 import type { HostingConfig } from './config';
 import { HostingError } from './files';
@@ -45,6 +45,27 @@ export function renderSite(input: RouteInput, root: string | null, config: Hosti
   return lines.join('\n');
 }
 
+/** RawendOS zelf op zijn eigen domein. Geen compressie: die zou de live-gegevens ophouden. */
+export function renderPanel(domain: string, port: number, config: HostingConfig) {
+  if (!DOMAIN.test(domain)) throw new HostingError('Ongeldig domein.', 400, 'bad_domain');
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new HostingError('Ongeldige poort.', 400, 'bad_port');
+  return [`${domain} {`, `\treverse_proxy ${config.upstreamHost}:${port} {`, '\t\tflush_interval -1', '\t}', '}', ''].join('\n');
+}
+
+const BEGIN = '# >>> RawendOS (automatisch, niet zelf aanpassen)';
+const END = '# <<< RawendOS';
+
+/** Zet onze sites in een gemarkeerd blok onderaan de Caddyfile; de rest blijft letterlijk staan. */
+export function replaceBlock(caddyfile: string, content: string) {
+  const start = caddyfile.indexOf(BEGIN);
+  const end = caddyfile.indexOf(END, start);
+  if (start >= 0 && end < 0) throw new HostingError(`In je Caddyfile staat "${BEGIN}" zonder "${END}". Herstel dat eerst.`, 409, 'caddy_block');
+  const before = start < 0 ? caddyfile : caddyfile.slice(0, start);
+  const after = start < 0 ? '' : caddyfile.slice(end + END.length).replace(/^\n+/, '');
+  const block = content.trim() ? `${BEGIN}\n${content.trim()}\n${END}\n` : '';
+  return [before.trimEnd(), block, after].filter(Boolean).join('\n\n').trimEnd() + '\n';
+}
+
 /** Het pad zoals de Caddy-container het ziet (als de sitesmap daar elders gekoppeld is). */
 function toCaddyPath(root: string, config: HostingConfig) {
   const rel = relative(config.sitesDir, root);
@@ -58,6 +79,25 @@ export class CaddySites {
     private readonly runtime: Runtime,
   ) {}
 
+  /**
+   * Is enkel de Caddyfile zelf gekoppeld aan de container (geen map), dan ziet Caddy onze losse
+   * bestanden niet. Dan komen ze samen in een blok in de Caddyfile.
+   */
+  private async sync() {
+    const target = this.config.caddyInline;
+    if (!target) return;
+    const names = (await readdir(this.config.caddyDir)).filter((n) => n.endsWith('.caddy')).sort();
+    const content = (await Promise.all(names.map((n) => readFile(join(this.config.caddyDir, n), 'utf8')))).join('\n');
+    const old = await readFile(target, 'utf8');
+    const next = replaceBlock(old, content);
+    if (next === old) return;
+    // Eén keer de versie van voor RawendOS bewaren.
+    const backup = join(dirname(this.config.caddyDir), `${basename(target)}.voor-rawendos`);
+    if (!old.includes(BEGIN)) await copyFile(target, backup);
+    // Ter plekke overschrijven: een nieuw bestand zou Caddy niet zien (de koppeling volgt het oude).
+    await writeFile(target, next);
+  }
+
   private file(site: string) {
     return join(this.config.caddyDir, `site-${site}.caddy`);
   }
@@ -68,16 +108,27 @@ export class CaddySites {
 
   /** Schrijft de nieuwe instelling en herlaadt Caddy. Lukt dat niet, dan komt de oude terug. */
   async apply(site: string, content: string | null, log: Log) {
-    await mkdir(this.config.caddyDir, { recursive: true });
     const previous = await this.current(site);
     if (previous === content) return;
-    if (content === null) await rm(this.file(site), { force: true });
-    else await writeFile(this.file(site), content);
+    await this.write(this.file(site), content, previous, log);
+  }
+
+  /** Het adres van RawendOS zelf (deploy/install.sh vraagt dit als je eigenaarsaccount bestaat). */
+  async applyPanel(content: string, log: Log) {
+    const file = join(this.config.caddyDir, 'rawendos.caddy');
+    await this.write(file, content, await readFile(file, 'utf8').catch(() => null), log);
+  }
+
+  private async write(file: string, content: string | null, previous: string | null, log: Log) {
+    await mkdir(this.config.caddyDir, { recursive: true });
+    const put = (text: string | null) => (text === null ? rm(file, { force: true }) : writeFile(file, text));
+    await put(content);
     try {
+      await this.sync();
       await this.runtime.reloadCaddy(log);
     } catch (error) {
-      if (previous === null) await rm(this.file(site), { force: true });
-      else await writeFile(this.file(site), previous);
+      await put(previous);
+      await this.sync().catch(() => {});
       await this.runtime.reloadCaddy(() => {}).catch(() => {});
       throw error;
     }

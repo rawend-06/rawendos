@@ -95,6 +95,7 @@ export function parseIcs(source: string, timeZone: string): ParsedEvent[] {
         status: status === 'CANCELLED' ? 'cancelled' : status === 'TENTATIVE' ? 'tentative' : 'confirmed',
         busy: text(comp.getFirstPropertyValue('transp')).toUpperCase() !== 'TRANSPARENT',
         rrule: recurrenceId ? null : rrule,
+        lostRule: !recurrenceId && !!rruleProp && !rrule,
         kind: 'event',
         exdates,
         recurrenceId,
@@ -161,8 +162,10 @@ function when(prop: string, value: string, allDay: boolean, tz: string) {
 /**
  * Een agenda als .ics. `busy`: alleen wanneer je bezet bent, zonder details
  * (voor een gedeelde link waar anderen enkel zien dat je niet kan).
+ * `plain`: alleen de notities als beschrijving. Voor een gsm die de afspraak terugstuurt; anders
+ * zou "Meenemen: …" telkens opnieuw in je notities belanden.
  */
-export function toIcs(name: string, rows: EventRow[], tz: string, opts: { busy?: boolean } = {}): string {
+export function toIcs(name: string, rows: EventRow[], tz: string, opts: { busy?: boolean; plain?: boolean } = {}): string {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//RawendOS//Agenda//NL', 'CALSCALE:GREGORIAN', `X-WR-CALNAME:${esc(name)}`, `X-WR-TIMEZONE:${tz}`, ...vtimezone(tz)];
   const stamp = `${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`;
   for (const r of rows) {
@@ -180,7 +183,7 @@ export function toIcs(name: string, rows: EventRow[], tz: string, opts: { busy?:
     } else {
       lines.push(`SUMMARY:${esc(e.title)}`);
       if (e.location) lines.push(`LOCATION:${esc(e.location)}`);
-      const description = [e.notes, e.attendees.length ? `Met: ${e.attendees.join(', ')}` : '', e.bring.length ? `Meenemen: ${e.bring.map((b) => b.text).join(', ')}` : '']
+      const description = opts.plain ? e.notes : [e.notes, e.attendees.length ? `Met: ${e.attendees.join(', ')}` : '', e.bring.length ? `Meenemen: ${e.bring.map((b) => b.text).join(', ')}` : '']
         .filter(Boolean)
         .join('\n\n');
       if (description) lines.push(`DESCRIPTION:${esc(description)}`);

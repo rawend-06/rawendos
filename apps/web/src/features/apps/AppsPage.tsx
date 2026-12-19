@@ -141,7 +141,7 @@ function AppTile({ def, status, host, onOpen }: { def: AppDef; status: AppStatus
       <div className="mt-auto flex items-center justify-between gap-2 pt-3">
         {status ? status.busy || present ? <AppStateBadge status={status} /> : <span className="text-[12px] text-subtle">{appCategoryLabel[def.category]}</span> : <span />}
         {url ? (
-          <a href={url} target="_blank" rel="noreferrer" className="relative z-10 flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[12.5px] font-medium text-accent hover:bg-accent hover:text-white">
+          <a href={url} target="_blank" rel="noreferrer" className="relative z-10 flex h-8 items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[12.5px] font-medium text-accent hover:bg-[var(--brand-2)] hover:text-white">
             Openen <ExternalLink className="size-3.5" />
           </a>
         ) : (

@@ -15,7 +15,8 @@ import type { Config } from '../config';
 import { badRequest, conflict, forbidden, notFound, parse, tooMany, unauthorized } from '../lib/http';
 import { burnPasswordCheck, hashPassword, randomToken, verifyPassword } from './crypto';
 import { LoginLimiter } from './limiter';
-import { isTrustedNetwork } from './network';
+import { isHomeRequest } from './network';
+import type { SetupCode } from './setup-code';
 import { clearSessionCookie, setSessionCookie } from './plugin';
 import { toPublicUser, type AuthService } from './service';
 import { createTotpSecret, totpSetupInfo, verifyTotp } from './totp';
@@ -29,8 +30,8 @@ interface PendingLogin {
   attempts: number;
 }
 
-export function authRoutes(app: FastifyInstance, opts: { config: Config; service: AuthService }) {
-  const { config, service } = opts;
+export function authRoutes(app: FastifyInstance, opts: { config: Config; service: AuthService; setupCode: SetupCode }) {
+  const { config, service, setupCode } = opts;
   const limiter = new LoginLimiter();
   /** Na een juist wachtwoord, wachtend op de 2FA-code. */
   const pendingLogins = new Map<string, PendingLogin>();
@@ -61,7 +62,9 @@ export function authRoutes(app: FastifyInstance, opts: { config: Config; service
     const setupRequired = !service.hasUsers();
     return {
       setupRequired,
-      setupAllowed: setupRequired && isTrustedNetwork(req.ip),
+      setupAllowed: setupRequired && isHomeRequest(req),
+      setupCode: setupRequired && setupCode.required(),
+      passkeys: `${req.protocol}://${req.host}` === config.publicUrl && service.hasPasskeys(),
       user: req.auth ? toPublicUser(req.auth.user) : null,
       actor: req.auth?.actor ? { id: req.auth.actor.id, displayName: req.auth.actor.displayName } : null,
     };
@@ -69,20 +72,29 @@ export function authRoutes(app: FastifyInstance, opts: { config: Config; service
 
   app.post('/api/auth/setup', { config: { public: true, ...authLimit } }, async (req, reply) => {
     if (service.hasUsers()) throw conflict('Er bestaat al een account.');
-    if (!isTrustedNetwork(req.ip)) {
+    if (!isHomeRequest(req)) {
       throw forbidden('Het eerste account kan je alleen thuis (of via Tailscale) aanmaken.');
     }
+    assertNotLocked(req.ip);
     const input = parse(setupSchema, req.body);
+    if (!setupCode.matches(input.code)) {
+      limiter.fail(req.ip);
+      throw badRequest('De installatiecode klopt niet. Je vindt ze in het venster waar je install.sh draaide.', 'wrong_code');
+    }
+    const passwordHash = await hashPassword(input.password);
+    // Nog eens kijken: het rekenen aan het wachtwoord duurt even, en er mag maar één eigenaar zijn.
+    if (service.hasUsers()) throw conflict('Er bestaat al een account.');
     const user = service.createUser({
       username: input.username,
       displayName: input.displayName,
-      passwordHash: await hashPassword(input.password),
+      passwordHash,
       // Het eerste account is altijd de beheerder, en de eigenaar.
       role: 'admin',
       owner: true,
     });
+    setupCode.clear();
     const { token } = service.createSession(user.id, meta(req, true));
-    setSessionCookie(reply, config, token, true);
+    setSessionCookie(req, reply, config, token, true);
     return { status: 'ok', user: toPublicUser(user) } satisfies LoginResult;
   });
 
@@ -104,7 +116,7 @@ export function authRoutes(app: FastifyInstance, opts: { config: Config; service
 
     limiter.succeed(req.ip);
     const { token } = service.createSession(user.id, meta(req, input.remember));
-    setSessionCookie(reply, config, token, input.remember);
+    setSessionCookie(req, reply, config, token, input.remember);
     return { status: 'ok', user: toPublicUser(user) };
   });
 
@@ -129,13 +141,13 @@ export function authRoutes(app: FastifyInstance, opts: { config: Config; service
     pendingLogins.delete(input.ticket);
     limiter.succeed(req.ip);
     const { token } = service.createSession(user.id, meta(req, pending.persistent));
-    setSessionCookie(reply, config, token, pending.persistent);
+    setSessionCookie(req, reply, config, token, pending.persistent);
     return { status: 'ok', user: toPublicUser(user) };
   });
 
   app.post('/api/auth/logout', { config: { public: true } }, async (req, reply) => {
     if (req.auth) service.deleteSession(req.auth.sessionId);
-    clearSessionCookie(reply, config);
+    clearSessionCookie(req, reply, config);
     return { ok: true };
   });
 

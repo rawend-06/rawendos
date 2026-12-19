@@ -53,14 +53,14 @@ export function userRoutes(app: FastifyInstance, service: AuthService, confirm: 
     return byId(id);
   });
 
-  /** Nieuw wachtwoord instellen voor iemand die het vergeten is; die wordt overal uitgelogd. */
+  /** Nieuw wachtwoord instellen voor iemand die het vergeten is; die wordt overal uitgelogd (ook passkeys en app-wachtwoorden). */
   app.post('/api/users/:id/password', async (req) => {
     const { id } = parse(idParams, req.params);
     const { password } = parse(resetPasswordSchema, req.body);
     if (id === req.auth!.user.id) throw badRequest('Wijzig je eigen wachtwoord via Instellingen › Beveiliging.');
     manageable(req, id);
     service.updateUser(id, { passwordHash: await hashPassword(password) });
-    service.deleteAllSessions(id);
+    service.revokeAccess(id);
     return { ok: true };
   });
 

@@ -20,7 +20,7 @@ beforeEach(async () => {
     sitesDir: join(root, 'sites'),
     homeDir: join(root, 'home'),
     dataDir: join(root, 'data'),
-    caddyDir: join(root, 'caddy'),
+    caddyDir: join(root, 'caddy'), caddyInline: null,
     caddySitesRoot: '/srv/sites',
     upstreamHost: '172.17.0.1',
     caddyContainer: 'caddy',

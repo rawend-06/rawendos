@@ -1,11 +1,12 @@
-import { ShieldCheck } from 'lucide-react';
+import { Fingerprint, ShieldCheck } from 'lucide-react';
 import { useState, useSyncExternalStore, type FormEvent } from 'react';
 import type { ConfirmStatus } from '@rawendos/shared';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Field } from '@/components/ui/Field';
 import { api, ApiError, errorMessage } from '@/lib/api';
-import { useUser } from '@/features/auth/queries';
+import { passkeyConfirm, passkeysSupported } from '@/features/auth/passkeys';
+import { useAuthStatus, useUser } from '@/features/auth/queries';
 
 /**
  * Gevoelige acties (terminal, herstarten, prullenbak leegmaken) vragen opnieuw je wachtwoord.
@@ -48,6 +49,7 @@ export function ConfirmHost() {
     () => pending,
   );
   const user = useUser();
+  const { data: status } = useAuthStatus();
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -76,6 +78,16 @@ export function ConfirmHost() {
     }
   };
 
+  const withPasskey = async () => {
+    setError(null);
+    try {
+      await passkeyConfirm();
+      finish(true);
+    } catch (err) {
+      if (!isCancelled(err)) setError(errorMessage(err));
+    }
+  };
+
   return (
     <Dialog open={!!current} onOpenChange={(o) => !o && finish(false)} title="Bevestig dat jij het bent" description={current?.reason}>
       <form onSubmit={submit} className="flex flex-col gap-4">
@@ -83,6 +95,11 @@ export function ConfirmHost() {
           <ShieldCheck className="size-5 shrink-0 text-accent" />
           Dit geldt 30 minuten, en zolang je de terminal gebruikt.
         </div>
+        {status?.passkeys && passkeysSupported() && (
+          <Button icon={<Fingerprint className="size-4" />} onClick={withPasskey}>
+            Face ID of vingerafdruk
+          </Button>
+        )}
         <Field label="Wachtwoord" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus error={!user.twoFactorEnabled ? error : null} />
         {user.twoFactorEnabled && (
           <Field label="Code uit je authenticator-app" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" error={error} />

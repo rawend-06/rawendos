@@ -1,4 +1,6 @@
 export * from './auth';
+export * from './notifications';
+export * from './dav';
 export * from './metrics';
 export * from './hosting';
 export * from './admin';

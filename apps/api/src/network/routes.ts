@@ -25,8 +25,8 @@ const force = z.object({ force: z.enum(['0', '1']).default('0') });
 const pingRanges = { '1h': [3600_000, 60_000], '24h': [86_400_000, 600_000], '7d': [7 * 86_400_000, 3600_000] } as const;
 
 /** Netwerk, toestellen, firewall en energie. Alles alleen voor de beheerder (zie ADMIN_PREFIXES). */
-export function networkRoutes(app: FastifyInstance, deps: { service: NetworkService; confirm: ConfirmStore; sites: SiteStore }) {
-  const { service, confirm, sites } = deps;
+export function networkRoutes(app: FastifyInstance, deps: { service: NetworkService; confirm: ConfirmStore; sites: SiteStore; publicUrl: string }) {
+  const { service, confirm, sites, publicUrl } = deps;
   const { store } = service;
 
   // ---------------------------------------------------------------- netwerk
@@ -49,8 +49,10 @@ export function networkRoutes(app: FastifyInstance, deps: { service: NetworkServ
 
   app.get('/api/network/listeners', () => service.agent.listeners());
 
+  // Het adres van RawendOS zelf komt uit de instellingen op de server, niet uit de code.
+  const panel = publicUrl.startsWith('https://') ? [{ domain: new URL(publicUrl).hostname, site: 'RawendOS' }] : [];
   const watched = (): WatchedDomain[] => {
-    const own = sites.list().filter((s) => s.domain).map((s) => ({ domain: s.domain!, site: s.name }));
+    const own = [...panel, ...sites.list().filter((s) => s.domain).map((s) => ({ domain: s.domain!, site: s.name }))];
     const extra = service.settings().domains.filter((d) => !own.some((o) => o.domain === d));
     return [...own, ...extra.map((domain) => ({ domain, site: null }))];
   };

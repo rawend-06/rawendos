@@ -48,3 +48,14 @@ export const settings = sqliteTable('settings', {
 });
 
 export type UserRow = typeof users.$inferSelect;
+
+/** Verder enkel met gewone SQL gebruikt (auth/passkeys.ts en dav/passwords.ts). */
+export const passkeys = sqliteTable('passkeys', {
+  id: text('id').primaryKey(),
+  userId: integer('user_id').notNull(),
+});
+
+export const appPasswords = sqliteTable('app_passwords', {
+  id: integer('id').primaryKey(),
+  userId: integer('user_id').notNull(),
+});

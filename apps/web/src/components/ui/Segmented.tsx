@@ -1,9 +1,11 @@
 import { cn } from '@/lib/cn';
+import { useActiveTabInView } from '@/lib/useActiveTabInView';
 
 /** Knoppenrij om tussen een paar keuzes te wisselen. */
 export function Segmented<T extends string>({ label, value, onChange, options, small }: { label: string; value: T; onChange: (v: T) => void; options: { id: T; label: string }[]; small?: boolean }) {
+  const bar = useActiveTabInView(value);
   return (
-    <div className="inline-flex max-w-full overflow-x-auto rounded-full bg-sunken p-1 [scrollbar-width:none]" role="tablist" aria-label={label}>
+    <div ref={bar} className="inline-flex max-w-full overflow-x-auto rounded-full bg-sunken p-1 [scrollbar-width:none]" role="tablist" aria-label={label}>
       {options.map((o) => (
         <button
           type="button"

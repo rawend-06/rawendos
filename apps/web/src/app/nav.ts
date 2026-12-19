@@ -63,7 +63,7 @@ export const navGroups: NavGroup[] = [
     items: [
       {
         id: 'overview',
-        tone: 'blue',
+        tone: 'violet',
         label: 'Overzicht',
         path: '/',
         icon: LayoutDashboard,
@@ -74,7 +74,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'agenda',
-        tone: 'blue',
+        tone: 'violet',
         label: 'Agenda',
         path: '/agenda',
         icon: CalendarDays,
@@ -85,7 +85,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'tomorrow',
-        tone: 'blue',
+        tone: 'violet',
         label: 'Morgen',
         path: '/morgen',
         icon: MoonStar,
@@ -96,7 +96,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'tasks',
-        tone: 'blue',
+        tone: 'violet',
         label: 'Taken',
         path: '/taken',
         icon: ListChecks,
@@ -107,7 +107,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'notes',
-        tone: 'blue',
+        tone: 'violet',
         label: 'Notities',
         path: '/notities',
         icon: NotebookPen,
@@ -118,7 +118,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'countdowns',
-        tone: 'blue',
+        tone: 'violet',
         label: 'Aftellen',
         path: '/aftellen',
         icon: Hourglass,
@@ -129,7 +129,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'expenses',
-        tone: 'blue',
+        tone: 'violet',
         label: 'Uitgaven',
         path: '/uitgaven',
         icon: Wallet,
@@ -140,7 +140,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'share',
-        tone: 'blue',
+        tone: 'violet',
         label: 'Delen',
         path: '/delen',
         icon: Share2,
@@ -245,7 +245,7 @@ export const navGroups: NavGroup[] = [
     items: [
       {
         id: 'network',
-        tone: 'blue',
+        tone: 'teal',
         admin: true,
         label: 'Netwerk',
         path: '/netwerk',
@@ -257,7 +257,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'devices',
-        tone: 'blue',
+        tone: 'teal',
         admin: true,
         label: 'Apparaten',
         path: '/apparaten',
@@ -269,7 +269,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'firewall',
-        tone: 'blue',
+        tone: 'teal',
         admin: true,
         label: 'Firewall',
         path: '/firewall',
@@ -281,7 +281,7 @@ export const navGroups: NavGroup[] = [
       },
       {
         id: 'energy',
-        tone: 'blue',
+        tone: 'teal',
         admin: true,
         label: 'Energie',
         path: '/energie',
@@ -295,7 +295,7 @@ export const navGroups: NavGroup[] = [
       // Printer instellen en de printerdienst herstarten blijft alleen voor de beheerder (fase 6).
       {
         id: 'printer',
-        tone: 'blue',
+        tone: 'teal',
         label: 'Printer',
         path: '/printer',
         icon: Printer,
@@ -311,18 +311,18 @@ export const navGroups: NavGroup[] = [
     items: [
       {
         id: 'notifications',
-        tone: 'blue',
+        tone: 'violet',
         label: 'Meldingen',
         path: '/meldingen',
         icon: Bell,
         key: 'j',
         phase: 1,
-        description: 'Je meldingen lezen en opruimen. Instellen per soort en pushmeldingen volgen in fase 7.',
+        description: 'Je meldingen lezen en opruimen. Per soort instellen en pushmeldingen via Instellingen.',
         features: ['Per soort aan of uit', 'Sites offline of terug online', 'Server te warm of schijf vol', 'Testmelding'],
       },
       {
         id: 'settings',
-        tone: 'blue',
+        tone: 'violet',
         label: 'Instellingen',
         path: '/instellingen',
         icon: Settings,

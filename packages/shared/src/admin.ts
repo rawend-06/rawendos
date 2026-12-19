@@ -1,3 +1,4 @@
+import { notificationSettingsSchema } from './notifications';
 import { z } from 'zod';
 import { agendaSettingsSchema, expenseSettingsSchema, tomorrowSettingsSchema } from './personal';
 import type { MetricsSource } from './metrics';
@@ -132,6 +133,7 @@ export const prefSchemas = {
   'agenda.settings': agendaSettingsSchema,
   'tomorrow.settings': tomorrowSettingsSchema,
   'expenses.settings': expenseSettingsSchema,
+  'notifications.settings': notificationSettingsSchema,
 } as const;
 /** Voorkeuren van beheeronderdelen; de rest mag elke gebruiker hebben. */
 export const adminPrefKeys = ['files.favorites', 'terminal.commands', 'terminal.fontSize'] as const;
@@ -168,6 +170,18 @@ export interface UpdatesInfo {
   rebootRequired: boolean;
   /** Mag de agent updates installeren (sudo zonder wachtwoord)? */
   canInstall: boolean;
+}
+
+/** RawendOS zelf: welke versie draait er, en wat is er nieuw op GitHub? */
+export interface PanelInfo {
+  /** Geïnstalleerd met deploy/install.sh; anders kan het niet vanzelf bijgewerkt worden. */
+  installed: boolean;
+  version: string | null;
+  builtAt: number | null;
+  /** Titels van de wijzigingen die nog niet geïnstalleerd zijn. */
+  changes: string[];
+  updating: boolean;
+  message: string | null;
 }
 
 export const maintenanceTasks = ['updates', 'cleanup', 'reboot'] as const;

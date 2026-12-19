@@ -1,8 +1,10 @@
 import { maintenanceTasks, type MaintenanceTask, type MetricsSnapshot, type TerminalTarget } from '@rawendos/shared';
 import { HostingError } from '../hosting/files';
 import type { Handler, Route } from '../hosting/routes';
+import type { HostingService } from '../hosting/service';
 import type { FileManager } from './files';
 import type { Maintenance } from './maintenance';
+import type { Panel } from './panel';
 import type { TerminalManager } from './terminal';
 
 const SEG = '([^/]+)';
@@ -13,7 +15,7 @@ const str = (v: unknown, field: string) => {
 };
 
 /** Routes voor bestanden, prullenbak, terminal en onderhoud. */
-export function adminRoutes(deps: { files: FileManager; terminal: TerminalManager; maintenance: Maintenance; snapshot: () => MetricsSnapshot | null; maxUpload: number }): Route[] {
+export function adminRoutes(deps: { files: FileManager; terminal: TerminalManager; maintenance: Maintenance; hosting: HostingService; panel: Panel; snapshot: () => MetricsSnapshot | null; maxUpload: number }): Route[] {
   const { files, terminal, maintenance } = deps;
   const r = (method: string, path: string, handler: Handler): Route => ({ method, pattern: new RegExp(`^${path.replaceAll(':p', SEG)}$`), handler });
   const q = (url: URL, key: string) => str(url.searchParams.get(key), key);
@@ -68,6 +70,14 @@ export function adminRoutes(deps: { files: FileManager; terminal: TerminalManage
     }),
 
     // onderhoud
+    // RawendOS zelf
+    r('GET', '/v1/panel', () => deps.panel.info()),
+    r('POST', '/v1/panel/update', () => deps.panel.update()),
+    r('POST', '/v1/panel/publish', async (req) => {
+      const b = await req.json<{ domain?: unknown; port?: unknown }>();
+      return deps.hosting.publishPanel(str(b.domain, 'domain'), Number(b.port));
+    }),
+
     r('GET', '/v1/maintenance/health', () => maintenance.health(deps.snapshot())),
     r('GET', '/v1/maintenance/updates', () => maintenance.updates()),
     r('GET', '/v1/maintenance/logs', ({ url }) =>

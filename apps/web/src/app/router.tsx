@@ -18,6 +18,7 @@ import { SettingsPage } from '@/features/settings/SettingsPage';
 import { TerminalPage } from '@/features/terminal/TerminalPage';
 import { agendaViews, type AgendaView } from '@rawendos/shared';
 import { navItems, type NavItem } from './nav';
+import { settingsTabs, type SettingsTab } from '@/features/settings/tabs';
 
 interface RouterContext {
   queryClient: QueryClient;
@@ -79,7 +80,7 @@ const guard = (item: NavItem | undefined) => async ({ context }: { context: Rout
 const navItem = (id: string) => navItems.find((n) => n.id === id);
 
 const dashboardRoute = createRoute({ getParentRoute: () => appRoute, path: '/', component: DashboardPage });
-const settingsRoute = createRoute({ getParentRoute: () => appRoute, path: '/instellingen', component: SettingsPage });
+const settingsRoute = createRoute({ getParentRoute: () => appRoute, path: '/instellingen', validateSearch: (s: Record<string, unknown>): { tab?: SettingsTab } => ({ tab: settingsTabs.some((t) => t.id === s.tab) ? (s.tab as SettingsTab) : undefined }), component: SettingsPage });
 const serverRoute = createRoute({ getParentRoute: () => appRoute, path: '/server', beforeLoad: guard(navItem('server')), component: ServerPage });
 const notificationsRoute = createRoute({ getParentRoute: () => appRoute, path: '/meldingen', component: NotificationsPage });
 const websitesRoute = createRoute({ getParentRoute: () => appRoute, path: '/websites', beforeLoad: guard(navItem('websites')), component: WebsitesPage });

@@ -1,5 +1,6 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
+import { followPointer } from '@/lib/follow-pointer';
 import { Tile, type Tone } from './Tile';
 
 /** Kaart in het inhoudspaneel. Past zich aan de beschikbare hoogte aan. */
@@ -7,11 +8,13 @@ export function Card({ className, children, ...rest }: HTMLAttributes<HTMLDivEle
   return (
     <div
       className={cn(
-        'glass group/card relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[22px] transition-[box-shadow,transform] duration-300 hover:shadow-[inset_0_1px_0_var(--highlight),0_22px_50px_-22px_color-mix(in_oklab,var(--accent)_55%,transparent)]',
+        'glass card group/card relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[22px]',
         className,
       )}
+      onPointerMove={followPointer}
       {...rest}
     >
+      <span className="card-light" aria-hidden />
       {/* lichtlijn op de bovenrand van het glas */}
       <span className="pointer-events-none absolute inset-x-8 top-0 h-px bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.9),transparent)] opacity-70 transition-opacity duration-300 group-hover/card:opacity-100" aria-hidden />
       {children}
@@ -23,14 +26,14 @@ export function CardHeader({
   title,
   description,
   icon,
-  tone = 'blue',
+  tone,
   action,
   className,
 }: {
   title: ReactNode;
   description?: ReactNode;
   icon?: ReactNode;
-  /** Kleur van de icoontegel. */
+  /** Kleur van de icoontegel; standaard die van de pagina of widget. */
   tone?: Tone;
   action?: ReactNode;
   className?: string;
@@ -38,7 +41,7 @@ export function CardHeader({
   return (
     <div className={cn('flex shrink-0 items-center gap-3 px-4 pt-4 sm:px-5', className)}>
       {icon && (
-        <Tile tone={tone} size={32} soft>
+        <Tile tone={tone} size={32} soft className="card-icon">
           {icon}
         </Tile>
       )}

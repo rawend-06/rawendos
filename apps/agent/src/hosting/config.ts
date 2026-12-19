@@ -14,6 +14,8 @@ export interface HostingConfig {
   dataDir: string;
   /** Map met de Caddy-instellingen per site (site-<naam>.caddy). */
   caddyDir: string;
+  /** Pad van de Caddyfile op de server zelf, als Caddy de map hierboven niet kan zien. */
+  caddyInline: string | null;
   /** Zo heet de sitesmap in de Caddy-container (als die anders gekoppeld is). */
   caddySitesRoot: string;
   /** Adres van de server, gezien vanuit de Caddy-container (voor Docker-apps met een poort). */
@@ -41,6 +43,7 @@ export function hostingConfig(mode: string): HostingConfig {
     homeDir: resolve(home),
     dataDir,
     caddyDir: resolve(env.RAWENDOS_CADDY_DIR ?? join(dataDir, 'caddy')),
+    caddyInline: env.RAWENDOS_CADDY_INLINE || null,
     caddySitesRoot: env.RAWENDOS_CADDY_SITES_ROOT ?? sitesDir,
     upstreamHost: env.RAWENDOS_UPSTREAM_HOST ?? '172.17.0.1',
     caddyContainer: env.RAWENDOS_CADDY_CONTAINER ?? 'caddy',

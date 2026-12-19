@@ -13,7 +13,7 @@ import {
   type SiteAction,
   type SiteFiles,
 } from '@rawendos/shared';
-import { CaddySites, renderSite } from './caddy';
+import { CaddySites, renderPanel, renderSite } from './caddy';
 import type { HostingConfig } from './config';
 import { Backups, clearExcept, detect, dirSize, exists, extractZip, findBuildOutput, HostingError, inside, saveUpload, syncInto } from './files';
 import { Jobs, type Log } from './jobs';
@@ -248,6 +248,11 @@ export class HostingService {
   }
 
   // ---------------------------------------------------------------- domein (Caddy)
+
+  async publishPanel(domain: string, port: number) {
+    await this.caddy.applyPanel(renderPanel(domain, port, this.config), () => {});
+    return { ok: true };
+  }
 
   async route(rawName: string, input: RouteInput | null) {
     const name = this.name(rawName);

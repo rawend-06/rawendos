@@ -25,7 +25,7 @@ export function SidebarStatus() {
 
   const glow = (
     <>
-      {/* blauwe gloed achter het glas */}
+      {/* gloed achter het glas */}
       <div className="absolute inset-0 bg-[linear-gradient(140deg,color-mix(in_oklab,var(--accent)_32%,transparent),color-mix(in_oklab,var(--accent-2)_14%,transparent)_55%,transparent)]" aria-hidden />
       <div className="absolute -top-10 -right-8 size-28 rounded-full bg-accent/35 blur-2xl" aria-hidden />
     </>
