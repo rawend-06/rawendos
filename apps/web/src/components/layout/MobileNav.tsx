@@ -32,16 +32,16 @@ export function MobileNav() {
         >
           {inMore && <ActiveBlob />}
           <Ellipsis className="relative size-[21px]" />
-          <span className="relative">{inMore ? active.label : 'Meer'}</span>
+          <span className="relative max-w-full truncate px-0.5">{inMore ? active.label : 'Meer'}</span>
         </button>
       </nav>
 
       <Dialog open={moreOpen} onOpenChange={setMoreOpen} title="Alle onderdelen">
-        <div className="space-y-5">
+        <div className="space-y-3">
           {navGroups.map((group) => (
             <section key={group.label}>
-              <p className="mb-2 text-[11px] font-semibold tracking-wider text-subtle uppercase">{group.label}</p>
-              <div className="grid grid-cols-4 gap-2">
+              <p className="mb-1.5 text-[11px] font-semibold tracking-wider text-subtle uppercase">{group.label}</p>
+              <div className="grid grid-cols-4 gap-1.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   const isActive = active?.id === item.id;
@@ -51,12 +51,12 @@ export function MobileNav() {
                       to={item.path}
                       onClick={() => setMoreOpen(false)}
                       className={cn(
-                        'flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl border text-[11.5px] font-medium transition-[transform,background-color] active:scale-95',
+                        'flex h-[66px] flex-col items-center justify-center gap-1 rounded-2xl border text-[11.5px] font-medium transition-[transform,background-color] active:scale-95',
                         toneClass[item.tone],
                         isActive ? 'border-line-strong bg-surface-solid text-fg' : 'border-line bg-sunken text-muted',
                       )}
                     >
-                      <span className={cn('grid size-9 place-items-center rounded-xl [&_svg]:size-[18px]', isActive ? 'tile' : 'tile-soft')}>
+                      <span className={cn('grid size-8 place-items-center rounded-xl [&_svg]:size-[17px]', isActive ? 'tile' : 'tile-soft')}>
                         <Icon />
                       </span>
                       <span className="max-w-full truncate px-1">{item.label}</span>

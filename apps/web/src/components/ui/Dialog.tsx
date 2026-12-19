@@ -43,7 +43,7 @@ export function Dialog({ open, onOpenChange, title, description, children, class
                 className={cn(
                   'glass-strong fixed z-50 flex flex-col overflow-hidden outline-none',
                   mobile
-                    ? 'inset-x-0 bottom-0 max-h-[88dvh] rounded-t-[28px] safe-bottom'
+                    ? 'inset-x-0 bottom-[var(--keyboard,0px)] max-h-[calc(92dvh-var(--keyboard,0px))] rounded-t-[28px] border-x-0 border-b-0 safe-bottom'
                     : cn(
                         'left-1/2 w-[min(92vw,30rem)] -translate-x-1/2 rounded-3xl',
                         position === 'top' ? 'top-[12vh] max-h-[70vh]' : 'top-1/2 max-h-[85vh] -translate-y-1/2',
@@ -64,7 +64,7 @@ export function Dialog({ open, onOpenChange, title, description, children, class
                   </>
                 ) : (
                   <>
-                    <div className="flex items-start gap-3 px-6 pt-5">
+                    <div className="flex items-start gap-3 px-5 pt-4 sm:px-6 sm:pt-5">
                       <div className="min-w-0 flex-1">
                         <RadixDialog.Title className="text-[17px] font-semibold tracking-[-0.015em]">{title}</RadixDialog.Title>
                         {description && (
@@ -74,13 +74,13 @@ export function Dialog({ open, onOpenChange, title, description, children, class
                         )}
                       </div>
                       <RadixDialog.Close
-                        className="-mr-2 grid size-9 place-items-center rounded-xl text-subtle transition-colors hover:bg-sunken hover:text-fg"
+                        className="-mr-2 grid size-10 place-items-center lg:size-9 rounded-xl text-subtle transition-colors hover:bg-sunken hover:text-fg"
                         aria-label="Sluiten"
                       >
                         <X className="size-[18px]" />
                       </RadixDialog.Close>
                     </div>
-                    <div className="overflow-y-auto px-6 pt-4 pb-6">{children}</div>
+                    <div className="overflow-y-auto overscroll-contain px-5 pt-4 pb-5 sm:px-6 sm:pb-6">{children}</div>
                   </>
                 )}
               </motion.div>

@@ -225,7 +225,7 @@ export function TasksPage() {
   return (
     <>
       <PageHeader eyebrow="Taken" title={title} description="Typ gewoon: “morgen 14u tandarts bellen #thuis !” en datum, uur, label en belangrijk worden herkend." />
-      <Deck className="grid-cols-[minmax(0,16rem)_minmax(0,1fr)]" labels={['Lijsten', 'Taken']} focus={focus}>
+      <Deck className="grid-cols-[minmax(0,16rem)_minmax(0,1fr)]" labels={['Lijsten', 'Taken']} start={1} focus={focus}>
         <Card className="h-full">
           <CardHeader icon={<ListChecks />} tone="green" title="Lijsten" />
           <CardBody className="space-y-4">

@@ -32,7 +32,7 @@ export function ActionMenu({ trigger, actions, align = 'end' }: { trigger: React
                 key={a.label}
                 onSelect={a.onSelect}
                 className={cn(
-                  'flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 text-[13.5px] outline-none transition-colors [&_svg]:size-4',
+                  'flex h-11 lg:h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 text-[13.5px] outline-none transition-colors [&_svg]:size-4',
                   a.danger ? 'text-danger data-[highlighted]:bg-danger/10' : 'text-muted data-[highlighted]:bg-sunken data-[highlighted]:text-fg',
                 )}
               >

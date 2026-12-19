@@ -32,7 +32,9 @@ export function Topbar({ onSearch, onAdd, onShortcuts }: { onSearch: () => void;
         className="glass group flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full px-4 text-left text-[13.5px] text-subtle transition-[border-color,background-color] duration-200 hover:border-line-strong hover:bg-surface-2 sm:max-w-lg"
       >
         <Search className="size-4 shrink-0 transition-colors group-hover:text-fg" />
-        <span className="flex-1 truncate">Zoeken of naar een pagina gaan…</span>
+        <span className="flex-1 truncate">
+          Zoeken<span className="max-sm:hidden"> of naar een pagina gaan</span>…
+        </span>
         <span className="hidden items-center gap-1 sm:flex">
           <Kbd>{isMac() ? '⌘' : 'Ctrl'}</Kbd>
           <Kbd>K</Kbd>
@@ -50,7 +52,7 @@ export function Topbar({ onSearch, onAdd, onShortcuts }: { onSearch: () => void;
       </button>
 
       <div className="ml-auto flex items-center gap-1">
-        <button type="button" onClick={toggle} className={iconButton} aria-label={resolved === 'dark' ? 'Licht thema' : 'Donker thema'}>
+        <button type="button" onClick={toggle} className={`${iconButton} max-sm:hidden`} aria-label={resolved === 'dark' ? 'Licht thema' : 'Donker thema'}>
           <AnimatePresence mode="wait" initial={false}>
             <motion.span
               key={resolved}
@@ -111,6 +113,9 @@ export function Topbar({ onSearch, onAdd, onShortcuts }: { onSearch: () => void;
               <MenuItem asLink="/instellingen" icon={<Settings />}>
                 Instellingen
               </MenuItem>
+              <MenuItem onSelect={toggle} icon={resolved === 'dark' ? <Sun /> : <Moon />} className="sm:hidden">
+                {resolved === 'dark' ? 'Licht thema' : 'Donker thema'}
+              </MenuItem>
               <MenuItem onSelect={onShortcuts} icon={<Keyboard />} className="hidden lg:flex">
                 Sneltoetsen
               </MenuItem>
@@ -141,7 +146,7 @@ function MenuItem({
   danger?: boolean;
   className?: string;
 }) {
-  const cls = `flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 text-[13.5px] outline-none transition-colors [&_svg]:size-4 ${
+  const cls = `flex h-11 lg:h-9 w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 text-[13.5px] outline-none transition-colors [&_svg]:size-4 ${
     danger ? 'text-danger data-[highlighted]:bg-danger/10' : 'text-muted data-[highlighted]:bg-sunken data-[highlighted]:text-fg'
   } ${className ?? ''}`;
   if (asLink) {

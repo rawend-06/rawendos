@@ -10,6 +10,7 @@ import { ThemeProvider } from '@/app/theme';
 import { Toaster } from '@/components/ui/Toaster';
 import { authStatusQuery } from '@/features/auth/queries';
 import { ApiError } from '@/lib/api';
+import { watchKeyboard } from '@/lib/keyboard';
 import '@/styles/global.css';
 
 const queryClient: QueryClient = new QueryClient({
@@ -28,6 +29,8 @@ const queryClient: QueryClient = new QueryClient({
     },
   }),
 });
+
+watchKeyboard();
 
 const router = createAppRouter(queryClient);
 

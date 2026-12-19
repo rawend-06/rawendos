@@ -46,7 +46,7 @@ export function ContainersPage() {
           <CardHeader
             icon={<Boxes />}
             title="Containers"
-            description="Gebruik wordt elke 5 seconden bijgewerkt"
+            description="Live gebruik"
             action={
               <div className="relative w-40 sm:w-56">
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-subtle" />
@@ -59,9 +59,9 @@ export function ContainersPage() {
             {isLoading && <div className="h-40 animate-pulse rounded-2xl bg-sunken" />}
             {data && !all.length && <p className="py-8 text-center text-[13px] text-subtle">Er draaien nog geen containers op deze server.</p>}
             {!!list.length && (
-              <div className="-mx-2 overflow-x-auto">
-                <table className="w-full min-w-[540px] table-fixed text-left text-[13px]">
-                  <thead className="sticky top-0 z-10 bg-surface-solid text-[12px] text-subtle">
+              <div className="-mx-2 sm:overflow-x-auto">
+                <table className="w-full table-fixed sm:min-w-[540px] text-left text-[13px]">
+                  <thead className="hidden sm:table-header-group sticky top-0 z-10 bg-surface-solid text-[12px] text-subtle">
                     <tr className="border-b border-line">
                       <th className="px-2 py-2 font-medium">Naam</th>
                       <th className="w-28 px-2 py-2 font-medium">Status</th>
@@ -122,33 +122,38 @@ function Row({ c, active, onSelect }: { c: ContainerInfo; active: boolean; onSel
   const isRunning = c.state === 'running';
 
   return (
-    <tr onClick={onSelect} className={cn('cursor-pointer', active ? 'bg-accent-soft' : 'hover:bg-sunken')} aria-selected={active}>
-      <td className="px-2 py-2">
-        <p className="truncate font-medium text-fg">{c.name}</p>
+    <tr onClick={onSelect} className={cn('cursor-pointer max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:items-center max-sm:rounded-xl max-sm:py-1.5', active ? 'bg-accent-soft' : 'hover:bg-sunken')} aria-selected={active}>
+      <td className="px-2 py-2 max-sm:py-1">
+        <p className="truncate font-medium text-fg max-sm:text-[14.5px]">{c.name}</p>
         <p className="truncate font-mono text-[11px] text-subtle" title={c.image}>
           {c.image}
           {c.project && ` · ${c.project}`}
         </p>
       </td>
-      <td className="px-2 py-2">
+      <td className="px-2 py-2 max-sm:row-start-2 max-sm:flex max-sm:min-w-0 max-sm:items-center max-sm:gap-2 max-sm:py-1">
         <Badge tone={info.tone} dot>
           {info.label}
         </Badge>
-        <p className="mt-0.5 truncate text-[11px] text-subtle" title={c.status}>
+        {isRunning && (
+          <p className="truncate text-[12px] text-muted tabular sm:hidden">
+            {c.cpu === null ? '–' : percent(c.cpu, 1)} · {bytes(c.memory)}
+          </p>
+        )}
+        <p className={cn('mt-0.5 truncate text-[11px] text-subtle max-sm:mt-0', isRunning && 'max-sm:hidden')} title={c.status}>
           {c.status}
         </p>
       </td>
-      <td className="px-2 py-2 text-right tabular">{c.cpu === null ? '–' : percent(c.cpu, 1)}</td>
-      <td className="px-2 py-2 text-right tabular">
+      <td className="px-2 py-2 text-right tabular max-sm:hidden">{c.cpu === null ? '–' : percent(c.cpu, 1)}</td>
+      <td className="px-2 py-2 text-right tabular max-sm:hidden">
         {bytes(c.memory)}
         {memPct !== null && <p className="text-[11px] text-subtle">{percent(memPct, 1)}</p>}
       </td>
-      <td className="px-2 py-2">
+      <td className="px-2 py-2 max-sm:hidden">
         <p className="truncate font-mono text-[11.5px] text-muted" title={c.ports.join(', ')}>
           {c.ports.join(', ') || '–'}
         </p>
       </td>
-      <td className="px-2 py-2">
+      <td className="px-2 py-2 max-sm:row-span-2 max-sm:row-start-1 max-sm:col-start-2">
         <div className="flex justify-end gap-0.5">
           {isRunning ? (
             <>

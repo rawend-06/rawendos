@@ -260,15 +260,15 @@ function ProcessesCard() {
         ) : !data ? (
           <div className="h-40 animate-pulse rounded-2xl bg-sunken" />
         ) : (
-          <div className="-mx-2 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-[13px]">
+          <div className="-mx-2 sm:overflow-x-auto">
+            <table className="w-full text-left max-sm:table-fixed sm:min-w-[560px] text-[13px]">
               <thead className="sticky top-0 z-10 bg-surface-solid text-[12px] text-subtle">
                 <tr className="border-b border-line">
                   {header('name', 'Naam')}
-                  <th className="px-2 py-2 font-medium">Gebruiker</th>
-                  <th className="px-2 py-2 font-medium">PID</th>
-                  {header('cpu', 'Processor', 'text-right')}
-                  {header('memory', 'Geheugen', 'text-right')}
+                  <th className="hidden px-2 py-2 font-medium sm:table-cell">Gebruiker</th>
+                  <th className="hidden px-2 py-2 font-medium sm:table-cell">PID</th>
+                  {header('cpu', 'Processor', 'w-24 text-right sm:w-auto')}
+                  {header('memory', 'Geheugen', 'w-24 text-right sm:w-auto')}
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
@@ -280,8 +280,8 @@ function ProcessesCard() {
                         {p.command}
                       </p>
                     </td>
-                    <td className="px-2 py-1.5 text-muted">{p.user}</td>
-                    <td className="px-2 py-1.5 font-mono text-[12px] text-subtle">{p.pid}</td>
+                    <td className="hidden px-2 py-1.5 text-muted sm:table-cell">{p.user}</td>
+                    <td className="hidden px-2 py-1.5 font-mono text-[12px] text-subtle sm:table-cell">{p.pid}</td>
                     <td className="px-2 py-1.5 text-right tabular">{percent(p.cpu, 1)}</td>
                     <td className="px-2 py-1.5 text-right tabular">{bytes(p.memory)}</td>
                   </tr>

@@ -18,6 +18,7 @@ import { DevicesWidget, EnergyWidget, InternetWidget, SecurityWidget, SpeedWidge
 import { CountdownsWidget, QuickNoteWidget, TasksWidget, TodayWidget } from '@/features/personal/widgets';
 import { PrinterWidget } from '@/features/printer/widgets';
 import { cn } from '@/lib/cn';
+import { useMediaQuery } from '@/lib/use-media-query';
 import { greeting, longDate } from '@/lib/format';
 import { CustomizeDialog } from './CustomizeDialog';
 import { useWidgetLayout, type WidgetDef } from './use-layout';
@@ -61,11 +62,13 @@ export function DashboardPage() {
   const visible = layout.items.filter((i) => i.visible);
 
   // Alles moet op één scherm passen: op de laptop maximaal 6 vakken (een brede widget telt voor 2).
+  // Op gsm staat elke widget op een eigen scherm en is er altijd plaats.
+  const wide = useMediaQuery('(min-width: 1024px)');
   const shown: typeof visible = [];
   let cells = 0;
   for (const item of visible) {
     const need = item.size === 'wide' ? 2 : 1;
-    if (cells + need > CAPACITY) continue;
+    if (wide && cells + need > CAPACITY) continue;
     shown.push(item);
     cells += need;
   }
@@ -140,9 +143,9 @@ function QuickWidget() {
   const ids = role === 'admin' ? ['server', 'websites', 'agenda', 'tasks', 'notes', 'settings'] : ['agenda', 'tasks', 'notes', 'tomorrow', 'share', 'settings'];
   return (
     <Card className="h-full">
-      <CardHeader icon={<Zap />} title="Snel doen" description={<>Tip: <Kbd>g</Kbd> + letter, of <Kbd>?</Kbd></>} />
+      <CardHeader icon={<Zap />} title="Snel doen" description={<><span className="lg:hidden">Meteen naar een onderdeel</span><span className="max-lg:hidden">Tip: <Kbd>g</Kbd> + letter, of <Kbd>?</Kbd></span></>} />
       <CardBody className="flex flex-col gap-2">
-        <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-3 gap-2">
+        <div className="grid min-h-0 flex-1 auto-rows-fr grid-cols-3 gap-2 max-lg:auto-rows-[6.5rem] max-lg:content-start">
           {ids.map((id) => {
             const item = items.find((n) => n.id === id);
             if (!item) return null;

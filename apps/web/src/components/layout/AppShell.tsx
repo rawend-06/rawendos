@@ -50,7 +50,7 @@ function Shell() {
 
   return (
     // Eén vast scherm: niets op de pagina zelf scrollt.
-    <div className="mx-auto flex h-dvh max-w-[1680px] gap-3 overflow-hidden p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-3">
+    <div className="mx-auto flex h-dvh max-w-[1680px] gap-3 overflow-hidden px-2.5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,calc(env(safe-area-inset-bottom)-0.5rem))] sm:px-3 lg:p-3">
       <a
         href="#inhoud"
         className="sr-only z-50 rounded-xl bg-brand px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-4 focus:left-4"
@@ -61,13 +61,13 @@ function Shell() {
       <div className="flex min-w-0 flex-1 flex-col gap-2 sm:gap-3">
         <Topbar onSearch={() => openPalette('search')} onAdd={() => openPalette('add')} onShortcuts={() => setHelpOpen(true)} />
         <ActingBar />
-        <main id="inhoud" className={cn('panel flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-[24px] sm:rounded-[28px]', toneClass[tone])}>
+        <main id="inhoud" className={cn('flex min-h-0 min-w-0 flex-1 flex-col lg:panel lg:overflow-hidden lg:rounded-[28px]', toneClass[tone])}>
           <motion.div
             key={pathname}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.28, ease: [0.2, 0.8, 0.2, 1] }}
-            className="flex min-h-0 flex-1 flex-col p-3.5 sm:p-5"
+            className="flex min-h-0 flex-1 flex-col px-0.5 pt-1 lg:p-5"
           >
             <Outlet />
           </motion.div>

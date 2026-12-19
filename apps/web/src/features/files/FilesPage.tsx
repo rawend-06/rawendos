@@ -92,7 +92,7 @@ export function FilesPage() {
           <CardBody className="grid place-items-center text-[14px] text-muted">{errorMessage(roots.error)}</CardBody>
         </Card>
       ) : (
-        <Deck className="grid-cols-[minmax(0,15rem)_minmax(0,1fr)]" labels={['Plaatsen', 'Bestanden']} focus={focus}>
+        <Deck className="grid-cols-[minmax(0,15rem)_minmax(0,1fr)]" labels={['Plaatsen', 'Bestanden']} start={1} focus={focus}>
           <Places
             roots={roots.data ?? []}
             favorites={favorites.value}
@@ -366,10 +366,11 @@ function Browser({
             <tbody className="divide-y divide-line">
               {entries.map((e) => (
                 <tr key={e.path} className="group cursor-pointer hover:bg-sunken" onDoubleClick={() => open(e)} onClick={() => open(e)}>
-                  <td className="py-1.5 pr-2">
+                  <td className="py-2.5 pr-2 sm:py-1.5">
                     <div className="flex min-w-0 items-center gap-2.5">
                       {iconFor(e)}
                       <span className={cn('truncate', e.hidden && 'text-muted')}>{e.name}</span>
+                      {e.type !== 'dir' && <span className="ml-auto shrink-0 text-[11.5px] text-subtle tabular sm:hidden">{bytes(e.size)}</span>}
                       {searching && <span className="hidden truncate text-[11.5px] text-subtle sm:inline">{parentOf(e.path)}</span>}
                     </div>
                   </td>
@@ -381,7 +382,7 @@ function Browser({
                   <td className="py-1 text-right" onClick={(ev) => ev.stopPropagation()}>
                     <ActionMenu
                       trigger={
-                        <button className="grid size-8 place-items-center rounded-lg text-subtle hover:bg-surface-2 hover:text-fg" aria-label={`Acties voor ${e.name}`}>
+                        <button className="grid size-10 place-items-center rounded-lg text-subtle hover:bg-surface-2 sm:size-8 hover:text-fg" aria-label={`Acties voor ${e.name}`}>
                           <MoreHorizontal className="size-4" />
                         </button>
                       }

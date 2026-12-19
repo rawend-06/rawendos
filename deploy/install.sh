@@ -226,9 +226,10 @@ Nice=10
 EOF
 
 # ---------------------------------------------------------------- firewall
-if sudo ufw status 2>/dev/null | grep '^Status: active' >/dev/null; then
+# Ook als de firewall nu uit staat: wie hem later aanzet, mag RawendOS niet buitensluiten.
+if sudo sh -c 'command -v ufw' >/dev/null 2>&1; then
   LAN="$(ip -o -4 route show scope link | awk -v ip="$HOST_IP" '$0 ~ "src " ip {print $1; exit}')"
-  for net in ${LAN:+$LAN} 100.64.0.0/10 ${SUBNETS//,/ }; do sudo ufw allow from "$net" to any port "$PORT" proto tcp comment RawendOS >/dev/null; done
+  for net in ${LAN:+$LAN} 100.64.0.0/10 ${SUBNETS//,/ }; do sudo ufw prepend allow from "$net" to any port "$PORT" proto tcp comment RawendOS >/dev/null; done
   ok "Firewall: poort $PORT is open voor thuis, Tailscale en Caddy; niet voor internet"
 fi
 
