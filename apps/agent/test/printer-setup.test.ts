@@ -83,13 +83,13 @@ const lpadmin = (bad: Record<string, string>) => async (args: string[]) => {
 describe('printer toevoegen', () => {
   it('werkt gewoon rechtstreeks als de gegevens kloppen', async () => {
     answer = good;
-    await addPrinter(lpadmin({ MoreInfo: 'printer-more-info' }), 'RawendOS', '127.0.0.1', port);
+    await addPrinter(lpadmin({ MoreInfo: 'printer-more-info' }), 'RawendOS', '127.0.0.1', { port });
     expect(calls).toEqual([['-p', 'RawendOS', '-E', '-v', `ipp://127.0.0.1:${port}/ipp/print`, '-m', 'everywhere']]);
   });
 
   it('laat foute gegevens weg en verbindt daarna rechtstreeks met de printer', async () => {
     answer = [...good, moreInfo, ...collection];
-    await addPrinter(lpadmin({ MoreInfo: 'printer-more-info', 'media-info': 'media-info' }), 'RawendOS', '127.0.0.1', port);
+    await addPrinter(lpadmin({ MoreInfo: 'printer-more-info', 'media-info': 'media-info' }), 'RawendOS', '127.0.0.1', { port });
     const real = `ipp://127.0.0.1:${port}/ipp/print`;
     expect(calls).toHaveLength(4);
     expect(calls[2]![4]).not.toBe(real);
@@ -98,11 +98,30 @@ describe('printer toevoegen', () => {
     expect(asked.every((a) => a.includes(real))).toBe(true);
   });
 
+  it('kiest PostScript of PCL voor een oudere printer zonder AirPrint', async () => {
+    const refuse = async (args: string[]) => {
+      calls.push(args);
+      if (args.includes('everywhere')) throw Object.assign(new Error('x'), { stderr: 'lpadmin: Unable to create PPD: Printer does not support required IPP attributes or document formats.' });
+    };
+    const formats = (...list: string[]) => list.map((v, i) => attr(0x49, i ? '' : 'document-format-supported', v));
+    // Zo antwoordt een Xerox WorkCentre 3325.
+    answer = [...good, moreInfo, ...formats('application/octet-stream', 'application/postscript', 'application/vnd.hp-PCL')];
+    await addPrinter(refuse, 'RawendOS', '127.0.0.1', { port, raw: 'socket://127.0.0.1:9100' });
+    expect(calls.at(-1)).toEqual(['-p', 'RawendOS', '-E', '-v', 'socket://127.0.0.1:9100', '-m', 'drv:///sample.drv/generic.ppd', '-o', 'PageSize=A4', '-o', 'Option1=True']);
+
+    answer = [good[0]!, ...formats('application/vnd.hp-PCL')];
+    await addPrinter(refuse, 'RawendOS', '127.0.0.1', { port });
+    expect(calls.at(-1)).toEqual(['-p', 'RawendOS', '-E', '-v', `ipp://127.0.0.1:${port}/ipp/print`, '-m', 'drv:///sample.drv/generpcl.ppd', '-o', 'PageSize=A4', '-o', 'Option1=False']);
+
+    answer = [good[0]!, ...formats('application/octet-stream')];
+    await expect(addPrinter(refuse, 'RawendOS', '127.0.0.1', { port })).rejects.toMatchObject({ stderr: expect.stringContaining('Unable to create PPD') });
+  });
+
   it('geeft andere fouten door en blijft niet proberen', async () => {
     const denied = Object.assign(new Error('x'), { stderr: 'lpadmin: Forbidden' });
-    await expect(addPrinter(async () => Promise.reject(denied), 'RawendOS', '127.0.0.1', port)).rejects.toBe(denied);
+    await expect(addPrinter(async () => Promise.reject(denied), 'RawendOS', '127.0.0.1', { port })).rejects.toBe(denied);
     // Een fout die blijft, ook zonder dat gegeven.
-    await expect(addPrinter(lpadmin({ Laser: 'iets-anders' }), 'RawendOS', '127.0.0.1', port)).rejects.toMatchObject({ stderr: expect.stringContaining('iets-anders') });
+    await expect(addPrinter(lpadmin({ Laser: 'iets-anders' }), 'RawendOS', '127.0.0.1', { port })).rejects.toMatchObject({ stderr: expect.stringContaining('iets-anders') });
     expect(calls).toHaveLength(2);
   });
 });

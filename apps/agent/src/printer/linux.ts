@@ -112,7 +112,7 @@ export class LinuxPrinter implements PrinterProvider {
   }
 
   async test(host: string): Promise<PrinterTest> {
-    if (await reachable(host, 631)) return { reachable: true, message: 'De printer antwoordt en kent AirPrint/IPP. Je kan hem toevoegen.' };
+    if (await reachable(host, 631)) return { reachable: true, message: 'De printer antwoordt. Je kan hem toevoegen.' };
     if (await reachable(host, 9100)) return { reachable: false, message: 'Er antwoordt een printer, maar zonder AirPrint/IPP. Zet dat aan op de webpagina van de printer, of voeg hem zelf toe in CUPS.' };
     return { reachable: false, message: 'Op dit adres antwoordt geen printer. Staat hij aan, en klopt het adres?' };
   }
@@ -127,10 +127,13 @@ export class LinuxPrinter implements PrinterProvider {
       if (!t.reachable) throw new HostingError(t.message, 409, 'unreachable');
       queue = QUEUE;
       try {
-        await addPrinter((args) => run('lpadmin', args, { env, timeout: 60_000 }), QUEUE, input.host);
+        // Rechtstreeks naar poort 9100 werkt bij oudere printers het best; de toner leest CUPS dan zelf uit.
+        const raw = (await reachable(input.host, 9100)) ? `socket://${input.host}:9100` : null;
+        await addPrinter((args) => run('lpadmin', args, { env, timeout: 60_000 }), QUEUE, input.host, { raw });
       } catch (e) {
         if (/forbidden|not authorized|password/i.test((e as ExecError).stderr ?? '')) throw new HostingError('De agent mag geen printers toevoegen. Voer op de server uit: sudo usermod -aG lpadmin rawendos (en herstart de agent).', 403, 'not_allowed');
         if (invalidAttribute(e)) throw new HostingError(`De printer stuurt gegevens die de printerdienst niet aanvaardt (${invalidAttribute(e)}). Een update van de printersoftware kan helpen.`, 502, 'bad_printer_data');
+        if (/create PPD|does not support/i.test((e as ExecError).stderr ?? '')) throw new HostingError('Deze printer kent geen AirPrint, PostScript of PCL. Hij heeft een eigen stuurprogramma nodig: voeg hem toe in CUPS en kies hem daarna hier.', 409, 'no_driver');
         throw new HostingError(`Toevoegen mislukte: ${explain(e, 'onbekende fout')}`, 502, 'setup_failed');
       }
     }

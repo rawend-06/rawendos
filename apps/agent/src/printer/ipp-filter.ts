@@ -59,20 +59,28 @@ export function dropAttributes(message: Buffer, drop: ReadonlySet<string>): Buff
   return Buffer.concat([message.subarray(0, 8), ...keep.map((p) => message.subarray(p.start, p.end))]);
 }
 
+/** De ruwe tekst van één gegeven met al zijn waarden; leeg als de printer het niet noemt. */
+function textOf(message: Buffer, name: string) {
+  const p = parts(message)?.find((x) => x.name === name);
+  return p ? message.toString('latin1', p.start, p.end) : '';
+}
+
+/** Eén gegeven van het soort tekst (0x45 = uri, 0x47 = tekenset …). */
+function attribute(tag: number, name: string, value: string) {
+  const b = Buffer.alloc(5 + name.length + value.length);
+  b[0] = tag;
+  b.writeUInt16BE(name.length, 1);
+  b.write(name, 3, 'latin1');
+  b.writeUInt16BE(value.length, 3 + name.length);
+  b.write(value, 5 + name.length, 'latin1');
+  return b;
+}
+
 /** Zet het echte adres van de printer in de vraag van CUPS; die kent enkel ons tijdelijke adres. */
 export function withPrinterUri(message: Buffer, uri: string): Buffer {
   const list = parts(message);
   if (!list) return message;
-  const attribute = (name: string, value: string) => {
-    const b = Buffer.alloc(5 + name.length + value.length);
-    b[0] = 0x45; // uri
-    b.writeUInt16BE(name.length, 1);
-    b.write(name, 3, 'latin1');
-    b.writeUInt16BE(value.length, 3 + name.length);
-    b.write(value, 5 + name.length, 'latin1');
-    return b;
-  };
-  return Buffer.concat([message.subarray(0, 8), ...list.map((p) => (p.name === 'printer-uri' ? attribute('printer-uri', uri) : message.subarray(p.start, p.end)))]);
+  return Buffer.concat([message.subarray(0, 8), ...list.map((p) => (p.name === 'printer-uri' ? attribute(0x45, 'printer-uri', uri) : message.subarray(p.start, p.end)))]);
 }
 
 async function collect(stream: AsyncIterable<Buffer>) {
@@ -96,15 +104,52 @@ const forward = (host: string, port: number, body: Buffer) =>
     req.end(body);
   });
 
+type Lpadmin = (args: string[]) => Promise<unknown>;
+const ippUri = (host: string, port: number) => `ipp://${host}${port === 631 ? '' : `:${port}`}${QUEUE_PATH}`;
+
 /** De naam uit "Printer returned invalid data: "printer-more-info": Bad URI value …". */
 export const invalidAttribute = (error: unknown) => /invalid data: "([^"]+)"/i.exec((error as { stderr?: string }).stderr ?? '')?.[1] ?? null;
+
+/**
+ * Oudere laserprinters kennen geen AirPrint, maar wel PostScript of PCL. Daarvoor heeft CUPS een gewoon
+ * stuurprogramma. Geeft de opties voor lpadmin, of null als de printer geen van beide kent.
+ */
+async function classicDriver(host: string, port: number) {
+  // IPP 1.1, want dat verstaan ook oude printers.
+  const ask = Buffer.concat([
+    Buffer.from([1, 1, 0, 0x0b, 0, 0, 0, 1, 0x01]),
+    attribute(0x47, 'attributes-charset', 'utf-8'),
+    attribute(0x48, 'attributes-natural-language', 'en'),
+    attribute(0x45, 'printer-uri', `ipp://${host}${QUEUE_PATH}`),
+    Buffer.from([0x03]),
+  ]);
+  const { body } = await forward(host, port, ask);
+  const formats = textOf(body, 'document-format-supported');
+  const model = /application\/postscript/i.test(formats) ? 'generic' : /hp-?pcl|application\/pcl/i.test(formats) ? 'generpcl' : null;
+  if (!model) return null;
+  return ['-m', `drv:///sample.drv/${model}.ppd`, '-o', 'PageSize=A4', '-o', `Option1=${textOf(body, 'sides-supported').includes('two-sided') ? 'True' : 'False'}`];
+}
+
+/**
+ * Voegt de printer toe: eerst zonder stuurprogramma (AirPrint), en kan dat niet, met het gewone
+ * stuurprogramma voor PostScript of PCL. `raw` is het adres voor rechtstreeks afdrukken, als dat openstaat.
+ */
+export async function addPrinter(lpadmin: Lpadmin, queue: string, host: string, { port = 631, raw = null as string | null } = {}) {
+  try {
+    await addDriverless(lpadmin, queue, host, port);
+  } catch (e) {
+    const driver = await classicDriver(host, port).catch(() => null);
+    if (!driver) throw e;
+    await lpadmin(['-p', queue, '-E', '-v', raw ?? ippUri(host, port), ...driver]);
+  }
+}
 
 /**
  * Voegt de printer toe met `lpadmin -m everywhere`. Weigert CUPS een gegeven, dan gaat het opnieuw
  * zonder dat gegeven, tot het lukt of er een andere fout komt.
  */
-export async function addPrinter(lpadmin: (args: string[]) => Promise<unknown>, queue: string, host: string, port = 631) {
-  const uri = `ipp://${host}${port === 631 ? '' : `:${port}`}${QUEUE_PATH}`;
+async function addDriverless(lpadmin: Lpadmin, queue: string, host: string, port: number) {
+  const uri = ippUri(host, port);
   const add = (from: string) => lpadmin(['-p', queue, '-E', '-v', from, '-m', 'everywhere']);
   const drop = new Set<string>();
   try {

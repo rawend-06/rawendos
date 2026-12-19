@@ -103,7 +103,7 @@ export const paperState = (reasons: string | undefined): 'ok' | 'low' | 'empty' 
 export function parseOptions(text: string) {
   const all = new Map<string, string[]>();
   for (const m of text.matchAll(/^([^/:\s]+)(?:\/[^:]*)?:\s*(.+)$/gm)) all.set(m[1]!, m[2]!.split(/\s+/).map((v) => v.replace(/^\*/, '')).filter((v) => /^[A-Za-z0-9_.-]{1,40}$/.test(v)));
-  const trayLabel = (id: string) => (/^auto$/i.test(id) ? 'Automatisch' : /manual|bypass|multipurpose|mp/i.test(id) ? 'Handmatige invoer' : id.replace(/^tray-?/i, 'Lade ').replace(/^Lade (\d)/, 'Lade $1'));
+  const trayLabel = (id: string) => (/^(auto|default)$/i.test(id) ? 'Automatisch' : /^upper$/i.test(id) ? 'Papierlade' : /manual|bypass|multipurpose|mp/i.test(id) ? 'Handmatige invoer' : id.replace(/^tray-?/i, 'Lade ').replace(/^Lade (\d)/, 'Lade $1'));
   return {
     papers: (all.get('PageSize') ?? all.get('media') ?? []).filter((p) => !/^Custom|Borderless/i.test(p)),
     trays: (all.get('InputSlot') ?? all.get('media-source') ?? []).map((id) => ({ id, label: trayLabel(id) })),
