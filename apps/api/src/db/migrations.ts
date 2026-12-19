@@ -455,6 +455,14 @@ const migrations: string[] = [
     UNIQUE (calendar_id, uid)
   );
   `,
+  // 11: problemen die al gemeld zijn, zodat je er ook na een herstart maar één melding van krijgt
+  `
+  CREATE TABLE open_problems (
+    key TEXT PRIMARY KEY,
+    since INTEGER NOT NULL,
+    seen INTEGER NOT NULL
+  );
+  `,
 ];
 
 /** `target` is alleen voor tests: stoppen bij een oudere versie. */

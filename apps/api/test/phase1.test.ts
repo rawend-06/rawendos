@@ -4,7 +4,7 @@ import type { MetricsSnapshot } from '@rawendos/shared';
 import { buildApp } from '../src/app';
 import { AlertEngine, MetricsHub } from '../src/metrics/hub';
 import type { AgentClient } from '../src/metrics/agent-client';
-import type { NotificationService } from '../src/notifications/service';
+import { NotificationService } from '../src/notifications/service';
 
 let app: FastifyInstance;
 let built: Awaited<ReturnType<typeof buildApp>>;
@@ -75,6 +75,9 @@ describe('geschiedenis', () => {
 });
 
 describe('meldingen bij problemen', () => {
+  /** Zelfde database, maar niets meer in het geheugen. */
+  const restarted = () => new NotificationService(built.sqlite, () => [1]);
+
   it('meldt een volle schijf één keer en pas opnieuw na herstel', () => {
     const engine = new AlertEngine(built.notifications);
     const full = [{ mount: '/', device: 'x', type: 'ext4', size: 100, used: 95, free: 5 }];
@@ -85,15 +88,21 @@ describe('meldingen bij problemen', () => {
     engine.check(snapshot({ filesystems: full }));
     expect(built.notifications.list(1).items).toHaveLength(1);
     built.notifications.markAllRead(1);
+    // Even opgeruimd en meteen weer vol: zelfde probleem.
     engine.check(snapshot({ filesystems: [{ ...full[0]!, used: 50 }] }));
     engine.check(snapshot({ filesystems: full }));
+    expect(built.notifications.list(1).items).toHaveLength(1);
+    const later = Date.now() + 2 * 3600_000;
+    engine.check(snapshot({ time: later, filesystems: [{ ...full[0]!, used: 50 }] }));
+    engine.check(snapshot({ time: later + 1000, filesystems: full }));
     expect(built.notifications.list(1).items).toHaveLength(2);
   });
 
-  it('herhaalt een melding niet zolang dezelfde nog ongelezen is (bv. na een herstart)', () => {
+  it('herhaalt een melding niet na een herstart, ook niet als je ze al gelezen hebt', () => {
     const full = [{ mount: '/', device: 'x', type: 'ext4', size: 100, used: 95, free: 5 }];
     new AlertEngine(built.notifications).check(snapshot({ filesystems: full }));
-    new AlertEngine(built.notifications).check(snapshot({ filesystems: full }));
+    built.notifications.markAllRead(1);
+    new AlertEngine(restarted()).check(snapshot({ filesystems: full }));
     expect(built.notifications.list(1).items).toHaveLength(1);
   });
 

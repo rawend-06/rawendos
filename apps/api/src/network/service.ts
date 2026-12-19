@@ -22,7 +22,7 @@ import {
 import { conflict, HttpError } from '../lib/http';
 import type { AgentClient } from '../metrics/agent-client';
 import type { MetricsHub } from '../metrics/hub';
-import type { NotificationService } from '../notifications/service';
+import type { NotificationInput, NotificationService } from '../notifications/service';
 import { guessKind, type NetworkStore } from './store';
 
 const MINUTE = 60_000;
@@ -51,7 +51,6 @@ export class NetworkService {
   private pending = { rx: 0, tx: 0 };
 
   private pingFails = 0;
-  private offlineSince: number | null = null;
 
   private scanning = false;
   private scanError: string | null = null;
@@ -77,8 +76,11 @@ export class NetworkService {
   private get demo() {
     return this.hub?.current().status.source === 'demo';
   }
-  private notify(kind: string, level: 'info' | 'success' | 'warning' | 'danger', title: string, body: string) {
-    this.notifications.notifyAdmins({ kind: this.demo ? `demo.${kind}` : kind, level, title: this.demo ? `${title} (demo)` : title, body });
+  private message(kind: string, level: NotificationInput['level'], title: string, body: string): NotificationInput {
+    return { kind: this.demo ? `demo.${kind}` : kind, level, title: this.demo ? `${title} (demo)` : title, body };
+  }
+  private notify(...args: Parameters<NetworkService['message']>) {
+    this.notifications.notifyAdmins(this.message(...args));
   }
   private local = (now: number) => nowInZone(this.timeZone, new Date(now));
 
@@ -150,18 +152,17 @@ export class NetworkService {
     this.store.addPing(p);
     if (p.internet === null) {
       this.pingFails++;
-      if (this.pingFails === OFFLINE_AFTER) {
-        this.offlineSince = p.t - (OFFLINE_AFTER - 1) * MINUTE;
+      if (this.pingFails >= OFFLINE_AFTER) {
         const where = p.gateway === null ? 'Ook je modem antwoordt niet: kijk de kabel of de modem na.' : 'Je modem antwoordt wel, dus het ligt waarschijnlijk aan je provider.';
-        this.notify('network.offline', 'danger', 'Geen internet', where);
+        this.notifications.problem('network.offline', this.message('network.offline', 'danger', 'Geen internet', where), p.t);
       }
       return;
     }
-    if (this.offlineSince !== null) {
-      const minutes = Math.max(1, Math.round((p.t - this.offlineSince) / MINUTE));
+    const since = this.notifications.resolve('network.offline', 0, p.t);
+    if (since !== null) {
+      const minutes = Math.max(1, Math.round((p.t - since) / MINUTE) + OFFLINE_AFTER - 1);
       this.notify('network.online', 'success', 'Internet is terug', `Het was ongeveer ${minutes} ${minutes === 1 ? 'minuut' : 'minuten'} weg.`);
     }
-    this.offlineSince = null;
     this.pingFails = 0;
   }
 

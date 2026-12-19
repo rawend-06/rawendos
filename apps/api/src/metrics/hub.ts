@@ -1,6 +1,6 @@
 import type Database from 'better-sqlite3';
 import type { AgentStatus, HistoryPoint, HistoryRange, MetricsSnapshot } from '@rawendos/shared';
-import type { NotificationService } from '../notifications/service';
+import type { NotificationInput, NotificationService } from '../notifications/service';
 import type { AgentClient } from './agent-client';
 
 const POLL_INTERVAL = 2000;
@@ -178,82 +178,63 @@ export class MetricsHub {
 
 // ---------------------------------------------------------------- meldingen bij problemen
 
-interface Rule {
-  /** Seconden dat de toestand moet aanhouden voor er een melding komt. */
-  after: number;
-  since: number | null;
-  active: boolean;
-}
-
 /**
  * Bewaakt drempels met vertraging en "hysterese": een melding komt pas als een
- * probleem even aanhoudt, en pas opnieuw nadat het duidelijk voorbij is.
+ * probleem even aanhoudt, en pas opnieuw nadat het minstens een uur duidelijk voorbij is.
  */
 export class AlertEngine {
-  private rules = new Map<string, Rule>();
-  private offlineNotified = false;
+  /** Sinds wanneer een drempel overschreden is. */
+  private since = new Map<string, number>();
 
   constructor(private readonly notifications: NotificationService) {}
 
-  private rule(key: string, after: number) {
-    let r = this.rules.get(key);
-    if (!r) this.rules.set(key, (r = { after, since: null, active: false }));
-    return r;
-  }
-
-  /** `bad` = drempel overschreden, `good` = duidelijk weer in orde. */
-  private evaluate(key: string, after: number, bad: boolean, good: boolean, now: number, fire: () => void) {
-    const r = this.rule(key, after);
-    if (bad) {
-      r.since ??= now;
-      if (!r.active && now - r.since >= r.after * 1000) {
-        r.active = true;
-        fire();
-      }
-    } else {
-      r.since = null;
-      if (good) r.active = false;
+  /** `bad` = drempel overschreden (al `after` seconden), `good` = duidelijk weer in orde. */
+  private evaluate(key: string, after: number, bad: boolean, good: boolean, now: number, input: () => NotificationInput) {
+    if (!bad) {
+      this.since.delete(key);
+      if (good) this.notifications.resolve(key, 60 * MINUTE, now);
+      return;
     }
+    const since = this.since.get(key) ?? now;
+    this.since.set(key, since);
+    if (this.notifications.isOpen(key) || now - since >= after * 1000) this.notifications.problem(key, input(), now);
   }
 
   check(s: MetricsSnapshot) {
     const now = s.time;
     const demo = s.source === 'demo';
-    const notify = (kind: string, level: 'warning' | 'danger', title: string, body: string) =>
-      this.notifications.notifyAdmins({ kind: demo ? `demo.${kind}` : kind, level, title: demo ? `${title} (demo)` : title, body: demo ? `${body} Dit zijn nagebootste gegevens.` : body });
+    const notify = (kind: string, level: 'warning' | 'danger', title: string, body: string): NotificationInput =>
+      ({ kind: demo ? `demo.${kind}` : kind, level, title: demo ? `${title} (demo)` : title, body: demo ? `${body} Dit zijn nagebootste gegevens.` : body });
+    const id = (name: string) => `${demo ? 'demo.' : ''}server:${name}`;
 
-    this.evaluate('cpu', 300, s.cpu.usage >= 90, s.cpu.usage < 75, now, () =>
+    this.evaluate(id('cpu'), 300, s.cpu.usage >= 90, s.cpu.usage < 75, now, () =>
       notify('server.cpu', 'warning', 'Processor zwaar belast', `Al 5 minuten boven 90% (nu ${Math.round(s.cpu.usage)}%).`),
     );
 
     const memPct = s.memory.total ? (s.memory.used / s.memory.total) * 100 : 0;
-    this.evaluate('mem', 300, memPct >= 90, memPct < 80, now, () =>
+    this.evaluate(id('mem'), 300, memPct >= 90, memPct < 80, now, () =>
       notify('server.memory', 'warning', 'Werkgeheugen bijna vol', `Al 5 minuten boven 90% (nu ${Math.round(memPct)}%).`),
     );
 
     if (s.cpuTemp !== null) {
       const t = s.cpuTemp;
-      this.evaluate('temp', 60, t >= 85, t < 75, now, () => notify('server.temperature', 'danger', 'Server wordt erg warm', `Processor op ${Math.round(t)} °C, al een minuut.`));
+      this.evaluate(id('temp'), 60, t >= 85, t < 75, now, () => notify('server.temperature', 'danger', 'Server wordt erg warm', `Processor op ${Math.round(t)} °C, al een minuut.`));
     }
 
     for (const fs of s.filesystems) {
       const pct = (fs.used / fs.size) * 100;
-      this.evaluate(`disk:${fs.mount}`, 0, pct >= 90, pct < 85, now, () =>
+      this.evaluate(id(`disk:${fs.mount}`), 0, pct >= 90, pct < 85, now, () =>
         notify('server.disk', 'warning', `Schijf ${fs.mount} bijna vol`, `${Math.round(pct)}% gebruikt.`),
       );
     }
 
-    if (this.offlineNotified) {
-      this.offlineNotified = false;
+    if (this.notifications.resolve('agent.offline') !== null) {
       this.notifications.notifyAdmins({ kind: 'agent.online', level: 'success', title: 'Server weer bereikbaar', body: 'De agent stuurt opnieuw gegevens.' });
     }
   }
 
   agentOffline(lastSuccess: number) {
-    if (this.offlineNotified || lastSuccess === 0) return;
-    if (Date.now() - lastSuccess >= 60_000) {
-      this.offlineNotified = true;
-      this.notifications.notifyAdmins({ kind: 'agent.offline', level: 'danger', title: 'Server onbereikbaar', body: 'De agent antwoordt al een minuut niet.' });
-    }
+    if (lastSuccess === 0 || Date.now() - lastSuccess < 60_000) return;
+    this.notifications.problem('agent.offline', { kind: 'agent.offline', level: 'danger', title: 'Server onbereikbaar', body: 'De agent antwoordt al een minuut niet.' });
   }
 }

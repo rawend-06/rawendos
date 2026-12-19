@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { defaultPrintOptions, type PrinterStatus } from '@rawendos/shared';
 import { buildApp } from '../src/app';
+import { NotificationService } from '../src/notifications/service';
+import { PrinterService } from '../src/printer/service';
 import { parseRange } from '../src/share/routes';
 
 let agent: Server;
@@ -239,6 +241,63 @@ describe('printer', () => {
     const titles = (await api('GET', '/api/notifications')).json().items.map((n: { title: string }) => n.title);
     expect(titles.sort()).toEqual(['Printer: Drum is bijna op', 'Printer: Het papier is op']);
     expect((await api('GET', '/api/notifications', undefined, guest)).json().items).toEqual([]);
+  });
+
+  it('meldt lege toner maar één keer, tot er een nieuwe in zit', async () => {
+    const t0 = Date.now();
+    const DAY = 86_400_000;
+    const toner = (level: number | null, text?: string, state: PrinterStatus['state'] = 'idle'): PrinterStatus => ({
+      ...status,
+      state,
+      alerts: text ? [{ level: 'warning', text }] : [],
+      supplies: [{ name: 'Zwarte toner', kind: 'toner', color: null, level }],
+    });
+    const count = () => (built.sqlite.prepare("SELECT COUNT(*) AS n FROM notifications WHERE title LIKE '%toner%'").get() as { n: number }).n;
+    const check = (s: PrinterStatus, days: number) => {
+      built.printer.checkStatus(s, t0 + days * DAY);
+      built.notifications.markAllRead(1);
+    };
+
+    check(toner(9), 0);
+    check(toner(8, 'De toner is bijna op.'), 1); // zelfde probleem, andere woorden
+    check(toner(null), 2); // slaapt: geen stand
+    check(toner(8), 2.1);
+    check(toner(0, 'De printer antwoordt niet. Staat hij aan?', 'offline'), 3);
+    check(toner(0, 'De toner is op.'), 4);
+    check(toner(12), 5); // even geschud
+    check(toner(7), 6);
+    expect(count()).toBe(1);
+
+    // RawendOS herstart: alles uit het geheugen is weg.
+    new PrinterService(built.sqlite, null, new NotificationService(built.sqlite, () => [1])).checkStatus(toner(6), t0 + 7 * DAY);
+    expect(count()).toBe(1);
+
+    check(toner(100), 8);
+    check(toner(9), 200);
+    expect(count()).toBe(2);
+  });
+
+  it('meldt papier dat opraakt één keer, en opnieuw als het later weer op is', () => {
+    const t0 = Date.now();
+    const paper = (hours: number, text?: string) => built.printer.checkStatus({ ...status, alerts: text ? [{ level: 'warning', text }] : [] }, t0 + hours * 3600_000);
+    const count = () => (built.sqlite.prepare("SELECT COUNT(*) AS n FROM notifications WHERE title LIKE '%papier%'").get() as { n: number }).n;
+    paper(0, 'Het papier is bijna op.');
+    paper(1, 'Het papier is op.');
+    expect(count()).toBe(1);
+    paper(3);
+    paper(100, 'Het papier is op.');
+    expect(count()).toBe(2);
+  });
+
+  it('zeurt niet elke dag over een printer die uit staat', () => {
+    const t0 = Date.now();
+    const off: PrinterStatus = { ...status, state: 'offline', alerts: [{ level: 'error', text: 'De printer antwoordt niet. Staat hij aan?' }] };
+    for (let day = 0; day < 5; day++) {
+      built.printer.checkStatus(off, t0 + day * 86_400_000);
+      built.printer.checkStatus(status, t0 + (day + 0.5) * 86_400_000);
+      built.notifications.markAllRead(1);
+    }
+    expect((built.sqlite.prepare("SELECT COUNT(*) AS n FROM notifications WHERE title LIKE '%antwoordt niet%'").get() as { n: number }).n).toBe(1);
   });
 });
 

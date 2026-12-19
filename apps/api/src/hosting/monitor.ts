@@ -27,7 +27,8 @@ export const demoProbe: Probe = async () => ({ ok: true, ms: Math.round(60 + Mat
  */
 export class UptimeMonitor {
   private timer: NodeJS.Timeout | null = null;
-  private state = new Map<number, { fails: number; down: boolean }>();
+  /** Aantal mislukte metingen na elkaar, per site. */
+  private fails = new Map<number, number>();
   private running = false;
 
   constructor(
@@ -73,27 +74,24 @@ export class UptimeMonitor {
     const check = { t: now, ok: result.ok, ms: result.ms };
     this.store.addCheck(site.id, check);
 
-    const state = this.state.get(site.id) ?? { fails: 0, down: this.store.lastCheck(site.id)?.ok === false };
     const label = demo ? ' (demo)' : '';
+    const key = `site:${site.id}`;
     if (check.ok) {
-      if (state.down) {
+      this.fails.delete(site.id);
+      if (this.notifications.resolve(key, 0, now) !== null) {
         this.notifications.notifyAdmins({ kind: 'site.online', level: 'success', title: `${site.name} is weer online${label}`, body: `${site.domain} antwoordt opnieuw (${check.ms} ms).` });
       }
-      state.fails = 0;
-      state.down = false;
     } else {
-      state.fails++;
-      if (state.fails === 2 && !state.down) {
-        state.down = true;
-        this.notifications.notifyAdmins({ kind: 'site.offline', level: 'danger', title: `${site.name} is offline${label}`, body: `${site.domain} antwoordt al 2 minuten niet.` });
-      }
+      const fails = (this.fails.get(site.id) ?? 0) + 1;
+      this.fails.set(site.id, fails);
+      if (fails >= 2) this.notifications.problem(key, { kind: 'site.offline', level: 'danger', title: `${site.name} is offline${label}`, body: `${site.domain} antwoordt al 2 minuten niet.` }, now);
     }
-    this.state.set(site.id, state);
     return check;
   }
 
   forget(siteId: number) {
-    this.state.delete(siteId);
+    this.fails.delete(siteId);
+    this.notifications.resolve(`site:${siteId}`);
   }
 }
 

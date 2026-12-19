@@ -86,6 +86,43 @@ export class NotificationService {
     }
   }
 
+  // ---------------------------------------------------------------- problemen: één melding tot het opgelost is
+
+  private problems: Map<string, { since: number; seen: number }> | null = null;
+  /** Wat nu openstaat. Staat in de database, want na een herstart mag niets opnieuw gemeld worden. */
+  private open() {
+    return (this.problems ??= new Map((this.sqlite.prepare('SELECT * FROM open_problems').all() as { key: string; since: number; seen: number }[]).map((r) => [r.key, r])));
+  }
+  isOpen = (key: string) => this.open().has(key);
+  openKeys = (prefix: string) => [...this.open().keys()].filter((k) => k.startsWith(prefix));
+
+  /** Meldt een probleem aan de beheerders, tenzij dat al gebeurd is. Roep dit aan zolang het probleem er is. */
+  problem(key: string, input: NotificationInput, now = Date.now()) {
+    const known = this.open().get(key);
+    if (known) {
+      // Hoogstens één keer per minuut wegschrijven dat het er nog is.
+      if (now - known.seen < 60_000) return;
+      known.seen = now;
+      this.sqlite.prepare('UPDATE open_problems SET seen = ? WHERE key = ?').run(now, key);
+      return;
+    }
+    this.open().set(key, { since: now, seen: now });
+    this.sqlite.prepare('INSERT INTO open_problems (key, since, seen) VALUES (?, ?, ?)').run(key, now, now);
+    this.notifyAdmins(input);
+  }
+
+  /**
+   * Het probleem is weg; komt het later terug, dan is dat weer een melding waard. Met `quiet` (ms) telt
+   * het pas als opgelost als het zo lang weg bleef. Geeft terug sinds wanneer het openstond, anders null.
+   */
+  resolve(key: string, quiet = 0, now = Date.now()): number | null {
+    const known = this.open().get(key);
+    if (!known || now - known.seen < quiet) return null;
+    this.open().delete(key);
+    this.sqlite.prepare('DELETE FROM open_problems WHERE key = ?').run(key);
+    return known.since;
+  }
+
   list(userId: number, limit = 100): { items: AppNotification[]; unread: number } {
     const items = (
       this.sqlite.prepare('SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC, id DESC LIMIT ?').all(userId, limit) as Row[]
