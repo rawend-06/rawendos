@@ -17,7 +17,7 @@ const statusInfo: Record<SiteStatus, { label: string; tone: 'success' | 'danger'
   stopped: { label: 'Uitgezet', tone: 'neutral' },
   maintenance: { label: 'Onderhoud', tone: 'warning' },
   'no-domain': { label: 'Geen domein', tone: 'neutral' },
-  unknown: { label: 'Wordt gecontroleerd', tone: 'accent' },
+  unknown: { label: 'Controle…', tone: 'accent' },
 };
 
 export const statusLabel = (s: SiteStatus) => statusInfo[s].label;

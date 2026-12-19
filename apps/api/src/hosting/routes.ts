@@ -1,8 +1,8 @@
 import type { Readable } from 'node:stream';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { containerActions, createSiteSchema, linkSiteSchema, siteActions, siteNameSchema, updateSiteSchema, type SiteAction } from '@rawendos/shared';
-import { badRequest, conflict, parse } from '../lib/http';
+import { containerActions, createSiteSchema, linkSiteSchema, siteActions, siteNameSchema, updateSiteSchema, type Site, type SiteAction } from '@rawendos/shared';
+import { badRequest, conflict, HttpError, parse } from '../lib/http';
 import { checkDomain, type UptimeMonitor } from './monitor';
 import type { HostingService } from './service';
 import type { SiteStore } from './store';
@@ -49,6 +49,15 @@ export function hostingRoutes(app: FastifyInstance, deps: { service: HostingServ
     if (store.get(input.name)) throw conflict('Er is al een website met deze naam.');
     service.checkDomainFree(input.domain);
     const row = store.create({ name: input.name, domain: input.domain ?? null, port: input.port ?? null });
+    if (row.domain) {
+      try {
+        // Nu al koppelen: bezoekers zien "Bijna klaar", en na de upload zet de agent de site erop.
+        await service.applyRoute(row);
+      } catch (error) {
+        store.remove(row.name);
+        throw error;
+      }
+    }
     reply.status(201);
     return service.toSite(row, true);
   });
@@ -59,11 +68,13 @@ export function hostingRoutes(app: FastifyInstance, deps: { service: HostingServ
     service.checkDomainFree(input.domain);
     const files = await service.requireAgent().link(input.name, input.path);
     let row = store.create({ name: input.name, domain: input.domain ?? null, port: input.port ?? null, kind: files.kind, framework: files.framework });
+    let notice: Site['notice'];
     if (row.domain) {
       try {
-        await service.applyRoute(row);
+        notice = await service.applyRoute(row);
       } catch (error) {
-        // Domein lukte niet: de site blijft gekoppeld, zonder domein.
+        // Domein lukte niet: de site blijft gekoppeld, zonder domein. Zeg ook waarom.
+        notice = { level: 'error', text: `Het domein is nog niet gekoppeld: ${error instanceof HttpError ? error.message : 'de server gaf een fout.'}` };
         row = store.update(row.name, { domain: null })!;
         req.log.warn(error);
       }
@@ -74,7 +85,7 @@ export function hostingRoutes(app: FastifyInstance, deps: { service: HostingServ
       if (job) service.watch(job, row.name, 'Bouwen');
     }
     reply.status(201);
-    return service.toSite(row, true);
+    return { ...(await service.toSite(row, true)), notice };
   });
 
   app.get('/api/sites/:name', async (req) => {
@@ -88,17 +99,16 @@ export function hostingRoutes(app: FastifyInstance, deps: { service: HostingServ
     const before = service.row(name);
     service.checkDomainFree(input.domain, name);
     const next = { ...before, ...input, protected: input.protected ? [...new Set(input.protected)] : before.protected };
-    if (next.domain && next.kind === 'compose' && !next.port) throw badRequest('Vul de poort van de Docker-app in om een domein te koppelen.');
 
     const routeChanged = JSON.stringify(service.routeFor(before)) !== JSON.stringify(service.routeFor(next));
     // Eerst op de server; lukt dat niet, dan blijft de database zoals ze was.
-    if (routeChanged) await service.applyRoute(next);
+    const notice = routeChanged ? await service.applyRoute(next) : undefined;
     const row = store.update(name, { domain: next.domain, port: next.port, maintenance: next.maintenance, protected: next.protected })!;
     if (routeChanged) {
       monitor.forget(row.id);
       void monitor.checkOne(row).catch(() => null);
     }
-    return service.toSite(row);
+    return { ...(await service.toSite(row)), notice };
   });
 
   app.post('/api/sites/:name/deploy', async (req) => {
@@ -156,10 +166,19 @@ export function hostingRoutes(app: FastifyInstance, deps: { service: HostingServ
     return store.uptime(service.row(name).id, range);
   });
 
+  /** Poorten en domeinen die RawendOS zelf vindt, om een domein makkelijk te koppelen. */
+  app.get('/api/sites/:name/hints', async (req) => {
+    const { name } = parse(nameParam, req.params);
+    service.row(name);
+    return service.requireAgent().siteHints(name);
+  });
+
   app.get('/api/sites/:name/domain-check', async (req) => {
     const { name } = parse(nameParam, req.params);
     const row = service.row(name);
     if (!row.domain) throw badRequest('Deze site heeft nog geen domein.');
+    // Staat het domein om een of andere reden niet (meer) in Caddy, dan komt het er zo weer in.
+    await service.applyRoute(row);
     return checkDomain(row.domain);
   });
 

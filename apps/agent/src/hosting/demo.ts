@@ -165,6 +165,15 @@ export class DemoRuntime implements Runtime {
     log('[demo] ✓ built in 1.2s (dist/index.html)');
   }
 
+  // Niet te weten in de demo: dan telt de instelling van de sitesmap.
+  async caddyMounts() {
+    return null;
+  }
+
+  async caddyConfig() {
+    return null;
+  }
+
   async reloadCaddy(log: Log) {
     await wait(200);
     log('[demo] Caddy herladen (nagebootst).');

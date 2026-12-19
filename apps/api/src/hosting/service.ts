@@ -97,9 +97,14 @@ export class HostingService {
     return { domain: row.domain, mode: row.maintenance ? 'maintenance' : row.stopped ? 'offline' : 'serve', kind: row.kind, port: row.port };
   }
 
-  /** Zet de Caddy-instelling op de server gelijk met de database. */
-  async applyRoute(row: SiteRow) {
-    await this.requireAgent().route(row.name, this.routeFor(row));
+  /** Zet de Caddy-instelling op de server gelijk met de database. Een gevonden poort wordt bewaard. */
+  async applyRoute(row: SiteRow): Promise<Site['notice']> {
+    const result = await this.requireAgent().route(row.name, this.routeFor(row));
+    if (row.domain && result.port && result.port !== row.port) {
+      row.port = result.port;
+      this.store.update(row.name, { port: result.port });
+    }
+    return result.external ? { level: 'info', text: `${row.domain} staat al in je eigen Caddyfile. RawendOS laat dat zo en houdt de site in het oog.` } : undefined;
   }
 
   /** Wordt ingevuld door de apps-winkel: naam van de app die een domein gebruikt. */

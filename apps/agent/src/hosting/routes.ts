@@ -59,6 +59,7 @@ export function hostingRoutes(h: HostingService): Route[] {
       const port = body && typeof body.port === 'number' && Number.isInteger(body.port) && body.port > 0 && body.port < 65536 ? body.port : null;
       return h.route(req.params[0]!, body && { domain: body.domain, mode: body.mode, kind: body.kind, port });
     }),
+    r('GET', '/v1/sites/:p/hints', ({ params: [name] }) => h.hints(name!)),
     r('GET', '/v1/sites/:p/backups', ({ params: [name] }) => h.backupsOf(name!)),
     r('POST', '/v1/sites/:p/backups/:p/restore', async (req) => {
       const body = await req.json<{ protected?: unknown }>();

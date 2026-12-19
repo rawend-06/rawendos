@@ -12,11 +12,14 @@ let calls: { method: string; path: string; body: string }[];
 let app: FastifyInstance;
 let built: Awaited<ReturnType<typeof buildApp>>;
 let admin: string;
+/** Antwoord van de agent op een route; null = gewoon gelukt. */
+let routeAnswer: { status: number; data: unknown } | null;
 
 const job = (site: string) => ({ id: '3f1c2a8e-1111-4c4c-9999-123456789abc', kind: 'deploy', site, state: 'running', startedAt: Date.now(), endedAt: null, lines: [], total: 0 });
 
 beforeEach(async () => {
   calls = [];
+  routeAnswer = null;
   agent = createServer((req, res) => {
     let body = '';
     req.on('data', (c: Buffer) => (body += c.toString('latin1')));
@@ -30,7 +33,8 @@ beforeEach(async () => {
       if (req.headers.authorization !== 'Bearer test-token') return send(401, { error: 'unauthorized' });
       const m = /^\/v1\/sites\/([^/]+)(\/.*)?$/.exec(url.pathname);
       if (m && req.method === 'GET' && !m[2]) return send(404, { error: 'not_found', message: 'nog geen bestanden' });
-      if (m?.[2] === '/route') return send(200, { lines: [] });
+      if (m?.[2] === '/route') return send(routeAnswer?.status ?? 200, routeAnswer?.data ?? { lines: [], port: null, external: false });
+      if (m?.[2] === '/link') return send(200, { name: m[1], path: '/home/jan/app', kind: 'compose', framework: null, containers: [], size: 1, linked: true });
       if (m?.[2] === '/deploy') return send(200, job(m[1]!));
       if (m && req.method === 'DELETE') return send(200, { ...job(m[1]!), kind: 'delete' });
       if (url.pathname === '/v1/containers') return send(200, { source: 'demo', containers: [] });
@@ -72,8 +76,30 @@ describe('websites', () => {
     await api('POST', '/api/sites', { name: 'blog', domain: 'blog.duckdns.org' });
     const res = await api('PATCH', '/api/sites/blog', { maintenance: true });
     expect(res.json()).toMatchObject({ maintenance: true, status: 'maintenance' });
-    const route = calls.find((c) => c.path === '/v1/sites/blog/route');
+    const route = calls.findLast((c) => c.path === '/v1/sites/blog/route');
     expect(JSON.parse(route!.body)).toMatchObject({ domain: 'blog.duckdns.org', mode: 'maintenance' });
+  });
+
+  it('koppelt het domein van een nieuwe site meteen, en maakt niets aan als dat mislukt', async () => {
+    await api('POST', '/api/sites', { name: 'nieuw', domain: 'nieuw.duckdns.org' });
+    expect(JSON.parse(calls.find((c) => c.path === '/v1/sites/nieuw/route')!.body)).toMatchObject({ domain: 'nieuw.duckdns.org', mode: 'serve' });
+
+    routeAnswer = { status: 409, data: { error: 'caddy_blind', message: 'Caddy kan je websites niet zien.' } };
+    const failed = await api('POST', '/api/sites', { name: 'mislukt', domain: 'mislukt.duckdns.org' });
+    expect([failed.statusCode, failed.json().message]).toEqual([409, 'Caddy kan je websites niet zien.']);
+    expect((await api('GET', '/api/sites')).json().map((s: { name: string }) => s.name)).toEqual(['nieuw']);
+  });
+
+  it('zegt bij koppelen waarom een domein niet lukte, en bewaart een gevonden poort', async () => {
+    routeAnswer = { status: 400, data: { error: 'port_required', message: 'Kies een poort.' } };
+    const linked = await api('POST', '/api/sites/link', { name: 'app', path: '/home/jan/app', domain: 'app.duckdns.org' });
+    expect(linked.statusCode).toBe(201);
+    expect(linked.json()).toMatchObject({ name: 'app', domain: null, notice: { level: 'error', text: expect.stringContaining('Kies een poort.') } });
+
+    routeAnswer = { status: 200, data: { lines: [], port: 8090, external: false } };
+    expect((await api('PATCH', '/api/sites/app', { domain: 'app.duckdns.org' })).json()).toMatchObject({ domain: 'app.duckdns.org', port: 8090 });
+    routeAnswer = { status: 200, data: { lines: [], port: null, external: true } };
+    expect((await api('PATCH', '/api/sites/app', { domain: 'eigen.duckdns.org' })).json()).toMatchObject({ port: 8090, notice: { level: 'info' } });
   });
 
   it('stuurt een upload door naar de agent', async () => {

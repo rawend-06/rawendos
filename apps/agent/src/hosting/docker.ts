@@ -5,7 +5,7 @@ import type { ContainerAction, ContainerInfo, LogChunk, LogLine } from '@rawendo
 import type { HostingConfig } from './config';
 import { HostingError } from './files';
 import type { Log } from './jobs';
-import { normalizeState, projectName, type ComposeCommand, type Runtime } from './runtime';
+import { normalizeState, projectName, type ComposeCommand, type Mount, type Runtime } from './runtime';
 
 const run = promisify(execFile);
 
@@ -77,6 +77,7 @@ export class DockerRuntime implements Runtime {
       .map((line) => {
         const c = JSON.parse(line) as { ID: string; Names: string; Image: string; State: string; Status: string; Ports: string; Labels: string; CreatedAt: string };
         const project = /(?:^|,)com\.docker\.compose\.project=([^,]+)/.exec(c.Labels ?? '')?.[1] ?? null;
+        const dir = /(?:^|,)com\.docker\.compose\.project\.working_dir=([^,]+)/.exec(c.Labels ?? '')?.[1] ?? null;
         const stat = this.stats.get(c.Names);
         return {
           id: c.ID.slice(0, 12),
@@ -89,6 +90,7 @@ export class DockerRuntime implements Runtime {
           memory: stat?.memory ?? null,
           memoryLimit: stat?.limit ?? null,
           project,
+          dir,
           createdAt: Date.parse(c.CreatedAt.replace(/ [A-Z]+$/, '')) || 0,
         };
       });
@@ -141,6 +143,22 @@ export class DockerRuntime implements Runtime {
     if (this.config.uid !== null && this.config.gid !== null) args.push('--user', `${this.config.uid}:${this.config.gid}`);
     args.push('node:22-alpine', 'sh', '-c', script);
     return this.stream('docker', args, dir, log);
+  }
+
+  async caddyMounts(): Promise<Mount[] | null> {
+    try {
+      const { stdout } = await run('docker', ['inspect', '-f', '{{json .Mounts}}', this.config.caddyContainer], { timeout: 10_000 });
+      return (JSON.parse(stdout) as { Type: string; Source: string; Destination: string }[]).filter((m) => m.Type === 'bind').map((m) => ({ source: m.Source, target: m.Destination }));
+    } catch {
+      return null;
+    }
+  }
+
+  async caddyConfig() {
+    return run('docker', ['exec', this.config.caddyContainer, 'cat', this.config.caddyfile], { timeout: 10_000, maxBuffer: 4 * 1024 * 1024 }).then(
+      (r) => r.stdout,
+      () => null,
+    );
   }
 
   async reloadCaddy(log: Log) {

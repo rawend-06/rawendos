@@ -8,8 +8,12 @@ import { join, resolve } from 'node:path';
 export interface HostingConfig {
   /** Nieuwe sites komen in <sitesDir>/<naam>. */
   sitesDir: string;
-  /** Hier zoekt de agent bestaande projecten om te koppelen (één niveau diep). */
+  /** Hier zoekt de agent bestaande projecten om te koppelen (drie niveaus diep). */
   homeDir: string;
+  /** Andere plaatsen waar websites vaak staan, bv. /var/www (twee niveaus diep). */
+  extraRoots?: string[];
+  /** Installatiemap van RawendOS zelf; telt niet als website. */
+  panelDir?: string | null;
   /** Backups, tijdelijke uploads en de lijst met gekoppelde projecten. */
   dataDir: string;
   /** Map met de Caddy-instellingen per site (site-<naam>.caddy). */
@@ -41,6 +45,8 @@ export function hostingConfig(mode: string): HostingConfig {
   return {
     sitesDir,
     homeDir: resolve(home),
+    extraRoots: (env.RAWENDOS_PROJECT_ROOTS ?? (mode === 'linux' ? '/var/www,/srv,/opt' : '')).split(',').map((p) => p.trim()).filter(Boolean),
+    panelDir: env.RAWENDOS_APP_DIR || null,
     dataDir,
     caddyDir: resolve(env.RAWENDOS_CADDY_DIR ?? join(dataDir, 'caddy')),
     caddyInline: env.RAWENDOS_CADDY_INLINE || null,

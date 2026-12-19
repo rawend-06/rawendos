@@ -14,6 +14,7 @@ import type {
   ProjectCandidate,
   Site,
   SiteAction,
+  SiteHints,
   SiteUptime,
   UpdateSiteInput,
 } from '@rawendos/shared';
@@ -27,6 +28,9 @@ export const useContainers = () =>
 
 export const useProjects = (enabled: boolean) =>
   useQuery({ queryKey: ['projects'], queryFn: () => api.get<ProjectCandidate[]>('/api/projects'), enabled, staleTime: 10_000 });
+
+/** Open poorten en domeinen die RawendOS zelf vindt bij een site. */
+export const useSiteHints = (name: string) => useQuery({ queryKey: ['sites', name, 'hints'], queryFn: () => api.get<SiteHints>(`/api/sites/${name}/hints`), staleTime: 15_000, retry: false });
 
 export const useBackups = (name: string | null) =>
   useQuery({ queryKey: ['sites', name, 'backups'], queryFn: () => api.get<BackupInfo[]>(`/api/sites/${name}/backups`), enabled: !!name });
@@ -45,7 +49,7 @@ export const useDomainCheck = (name: string | null, enabled: boolean) =>
 
 export function useSiteMutations() {
   const qc = useQueryClient();
-  const refresh = () => qc.invalidateQueries({ queryKey: ['sites'] });
+  const refresh = () => Promise.all([qc.invalidateQueries({ queryKey: ['sites'] }), qc.invalidateQueries({ queryKey: ['projects'] })]);
   return {
     create: useMutation({ mutationFn: (input: CreateSiteInput) => api.post<Site>('/api/sites', input), onSuccess: refresh }),
     link: useMutation({ mutationFn: (input: LinkSiteInput) => api.post<Site>('/api/sites/link', input), onSuccess: refresh }),

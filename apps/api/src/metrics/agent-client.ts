@@ -48,8 +48,10 @@ import type {
   ProcessList,
   ProjectCandidate,
   RouteInput,
+  RouteResult,
   SiteAction,
   SiteFiles,
+  SiteHints,
   SystemInfo,
 } from '@rawendos/shared';
 import { HttpError } from '../lib/http';
@@ -122,14 +124,15 @@ export class AgentClient {
   containerLogs = (name: string, since?: number, tail = 300) =>
     this.get<LogChunk>(`/v1/containers/${enc(name)}/logs?tail=${tail}${since ? `&since=${since}` : ''}`, 20_000);
 
-  projects = () => this.get<ProjectCandidate[]>('/v1/projects', 15_000);
+  projects = () => this.get<ProjectCandidate[]>('/v1/projects', 30_000);
   site = (name: string) => this.get<SiteFiles>(`/v1/sites/${enc(name)}`, 20_000);
   deploy = (name: string, stream: Readable, protect: string[]) =>
     this.request<Job>(`/v1/sites/${enc(name)}/deploy?protect=${enc(protect.join(','))}`, { method: 'POST', stream, timeout: 30 * 60_000 });
   link = (name: string, path: string) => this.request<SiteFiles>(`/v1/sites/${enc(name)}/link`, { method: 'POST', body: { path }, timeout: 20_000 });
   siteAction = (name: string, action: SiteAction) => this.request<Job>(`/v1/sites/${enc(name)}/actions/${action}`, { method: 'POST' });
   siteLogs = (name: string, since?: number, tail = 300) => this.get<LogChunk>(`/v1/sites/${enc(name)}/logs?tail=${tail}${since ? `&since=${since}` : ''}`, 20_000);
-  route = (name: string, input: RouteInput | null) => this.request<{ lines: string[] }>(`/v1/sites/${enc(name)}/route`, { method: 'PUT', body: input, timeout: 90_000 });
+  route = (name: string, input: RouteInput | null) => this.request<RouteResult>(`/v1/sites/${enc(name)}/route`, { method: 'PUT', body: input, timeout: 90_000 });
+  siteHints = (name: string) => this.get<SiteHints>(`/v1/sites/${enc(name)}/hints`, 20_000);
   backups = (name: string) => this.get<BackupInfo[]>(`/v1/sites/${enc(name)}/backups`);
   restore = (name: string, id: string, protect: string[]) =>
     this.request<Job>(`/v1/sites/${enc(name)}/backups/${enc(id)}/restore`, { method: 'POST', body: { protected: protect } });

@@ -52,6 +52,8 @@ export interface ContainerInfo {
   memoryLimit: number | null;
   /** docker compose-project, als de container daarbij hoort. */
   project: string | null;
+  /** Map van het compose-project op de server, als Docker die kent. */
+  dir?: string | null;
   createdAt: number;
 }
 
@@ -101,6 +103,24 @@ export interface ProjectCandidate {
   name: string;
   path: string;
   kind: SiteKind;
+  /** Waarom dit project nog niet als website kan, of null. */
+  problem: string | null;
+}
+
+/** Wat RawendOS zelf vindt om een domein te koppelen. */
+export interface SiteHints {
+  /** Open poorten van de Docker-app. `local`: enkel bereikbaar op de server zelf, dus niet voor Caddy. */
+  ports: { port: number; container: string; local: boolean }[];
+  /** Domeinen uit je eigen Caddyfile die naar deze app wijzen. */
+  domains: string[];
+}
+
+export interface RouteResult {
+  lines: string[];
+  /** De gebruikte poort (ook als RawendOS ze zelf vond). */
+  port: number | null;
+  /** Het domein staat in je eigen Caddyfile; RawendOS laat dat zo. */
+  external: boolean;
 }
 
 export interface BackupInfo {
@@ -174,6 +194,8 @@ export interface Site {
   containers: { name: string; state: ContainerState }[];
   createdAt: number;
   lastDeployAt: number | null;
+  /** Iets wat je moet weten na koppelen of opslaan (bv. waarom het domein niet lukte). */
+  notice?: { level: 'info' | 'error'; text: string };
 }
 
 export interface SiteCheck {

@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, CheckCircle2, CircleHelp, Download, Eraser, FileText, Power, RefreshCw, Sparkles, Wrench, XCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { HealthStatus, MaintenanceTask } from '@rawendos/shared';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -14,7 +14,6 @@ import { LogViewer } from '@/features/hosting/parts';
 import { JobDialog } from '@/features/hosting/SiteDialogs';
 import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
-import { relativeTime } from '@/lib/format';
 import { PanelUpdateDialog } from './PanelUpdate';
 
 const statusIcon: Record<HealthStatus, React.ReactNode> = {
@@ -24,7 +23,19 @@ const statusIcon: Record<HealthStatus, React.ReactNode> = {
   unknown: <CircleHelp className="size-4 text-subtle" />,
 };
 
-const taskTitle: Record<MaintenanceTask, string> = { updates: 'Updates installeren', cleanup: 'Opruimen', reboot: 'Server herstarten' };
+const taskTitle: Record<MaintenanceTask, string> = { updates: 'Systeemupdates installeren', cleanup: 'Ruimte vrijmaken', reboot: 'Server herstarten' };
+
+function Action({ icon, title, text, danger, onClick }: { icon: ReactNode; title: string; text: string; danger?: boolean; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="glass-tile flex items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors hover:bg-sunken">
+      <span className={cn('shrink-0 [&_svg]:size-4', danger ? 'text-danger' : 'text-accent')}>{icon}</span>
+      <span className="min-w-0">
+        <span className={cn('block text-[13px] font-medium', danger && 'text-danger')}>{title}</span>
+        <span className="block text-[11.5px] leading-snug text-subtle">{text}</span>
+      </span>
+    </button>
+  );
+}
 
 /** Gezondheid van de server en de knoppen die echt iets veranderen. */
 export function MaintenanceCard() {
@@ -34,7 +45,9 @@ export function MaintenanceCard() {
   const [ask, setAsk] = useState<MaintenanceTask | null>(null);
   const [logs, setLogs] = useState(false);
   const [panel, setPanel] = useState(false);
-  const items = health.data?.items ?? [];
+  // Wat aandacht vraagt eerst; de rest volgt in de gewone volgorde.
+  const order: Record<HealthStatus, number> = { error: 0, warning: 1, ok: 2, unknown: 3 };
+  const items = [...(health.data?.items ?? [])].sort((a, b) => order[a.status] - order[b.status]);
   const bad = items.filter((i) => i.status === 'error').length;
   const warn = items.filter((i) => i.status === 'warning').length;
 
@@ -53,7 +66,7 @@ export function MaintenanceCard() {
       <CardHeader
         icon={<Wrench />}
         title="Onderhoud"
-        description={health.data ? `Gecontroleerd ${relativeTime(health.data.checkedAt)}` : 'Gezondheid, updates en opruimen'}
+        description="Is je server gezond?"
         action={
           <div className="flex items-center gap-1.5">
             {health.data && <Badge tone={bad ? 'danger' : warn ? 'warning' : 'success'}>{bad ? `${bad} probleem` : warn ? `${warn} let op` : 'Alles goed'}</Badge>}
@@ -63,7 +76,7 @@ export function MaintenanceCard() {
           </div>
         }
       />
-      <CardBody className="flex flex-col gap-3 pt-3">
+      <CardBody className="@container flex flex-col gap-3 pt-3">
         {health.isError && <p className="text-[13px] text-danger">{errorMessage(health.error)}</p>}
         {health.isLoading && <div className="h-40 animate-pulse rounded-2xl bg-sunken" />}
         <ul className="divide-y divide-line">
@@ -72,29 +85,19 @@ export function MaintenanceCard() {
               <span className="mt-0.5 shrink-0">{statusIcon[i.status]}</span>
               <span className="min-w-0 flex-1 text-[13px]">
                 <span className="font-medium">{i.label}</span>
-                <span className="block truncate text-[12px] text-subtle" title={i.detail}>
+                <span className="block text-[12px] text-subtle">
                   {i.detail}
                 </span>
               </span>
             </li>
           ))}
         </ul>
-        <div className="mt-auto grid grid-cols-2 gap-2">
-          <Button size="sm" icon={<Download className="size-3.5" />} onClick={() => setAsk('updates')}>
-            Updates
-          </Button>
-          <Button size="sm" icon={<Eraser className="size-3.5" />} onClick={() => setAsk('cleanup')}>
-            Opruimen
-          </Button>
-          <Button size="sm" icon={<FileText className="size-3.5" />} onClick={() => setLogs(true)}>
-            Logs
-          </Button>
-          <Button size="sm" variant="danger" icon={<Power className="size-3.5" />} onClick={() => setAsk('reboot')}>
-            Herstarten
-          </Button>
-          <Button size="sm" className="col-span-2" icon={<Sparkles className="size-3.5" />} onClick={() => setPanel(true)}>
-            RawendOS bijwerken
-          </Button>
+        <div className="mt-auto grid gap-2 @min-[26rem]:grid-cols-2">
+          <Action icon={<Sparkles />} title="RawendOS bijwerken" text="De nieuwste versie van dit paneel" onClick={() => setPanel(true)} />
+          <Action icon={<Download />} title="Systeemupdates" text="Updates van Linux en je programma's" onClick={() => setAsk('updates')} />
+          <Action icon={<Eraser />} title="Ruimte vrijmaken" text="Wist oude resten; je gegevens blijven" onClick={() => setAsk('cleanup')} />
+          <Action icon={<FileText />} title="Logboek" text="Foutmeldingen van je server bekijken" onClick={() => setLogs(true)} />
+          <Action icon={<Power />} title="Server herstarten" text="Alles is dan een paar minuten weg" danger onClick={() => setAsk('reboot')} />
         </div>
       </CardBody>
 

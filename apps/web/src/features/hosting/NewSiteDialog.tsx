@@ -1,6 +1,6 @@
 import { FolderOpen, FolderSearch, Link2, Upload, FileArchive } from 'lucide-react';
-import { useRef, useState, type DragEvent } from 'react';
-import { siteNameSchema, domainSchema } from '@rawendos/shared';
+import { useEffect, useRef, useState, type DragEvent } from 'react';
+import { siteNameSchema, domainSchema, type ProjectCandidate } from '@rawendos/shared';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Field } from '@/components/ui/Field';
@@ -23,10 +23,13 @@ export const toSiteName = (raw: string) =>
     .replace(/^-+|-+$/g, '')
     .slice(0, 40);
 
-type Mode = 'upload' | 'link';
+export type Mode = 'upload' | 'link';
 
-export function NewSiteDialog({ open, onOpenChange, onCreated }: { open: boolean; onOpenChange: (o: boolean) => void; onCreated: (name: string) => void }) {
-  const [mode, setMode] = useState<Mode>('upload');
+export function NewSiteDialog({ open, start = 'upload', onOpenChange, onCreated }: { open: boolean; start?: Mode; onOpenChange: (o: boolean) => void; onCreated: (name: string) => void }) {
+  const [mode, setMode] = useState<Mode>(start);
+  useEffect(() => {
+    if (open) setMode(start);
+  }, [open, start]);
   const [name, setName] = useState('');
   const [domain, setDomain] = useState('');
   const [port, setPort] = useState('');
@@ -67,8 +70,6 @@ export function NewSiteDialog({ open, onOpenChange, onCreated }: { open: boolean
     if (!n.success) next.name = n.error.issues[0]?.message;
     if (domain.trim() && !domainSchema.safeParse(domain).success) next.domain = 'Dit is geen geldig domein, bv. mijnsite.duckdns.org';
     if (port && !(Number(port) > 0 && Number(port) < 65536)) next.port = 'Een poort ligt tussen 1 en 65535.';
-    const project = projects.data?.find((p) => p.path === projectPath);
-    if (mode === 'link' && project?.kind === 'compose' && domain.trim() && !port) next.port = 'Een Docker-app met een domein heeft een poort nodig, bv. 8090.';
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -82,6 +83,7 @@ export function NewSiteDialog({ open, onOpenChange, onCreated }: { open: boolean
         setBusy('Koppelen…');
         const site = await link.mutateAsync({ ...input, path: projectPath });
         toast.success(`${site.name} is gekoppeld.`);
+        if (site.notice) toast[site.notice.level](site.notice.text);
         onCreated(site.name);
         close(false);
         return;
@@ -151,7 +153,7 @@ export function NewSiteDialog({ open, onOpenChange, onCreated }: { open: boolean
             value={port}
             onChange={(e) => setPort(e.target.value.replace(/\D/g, ''))}
             error={errors.port}
-            hint="Alleen nodig voor een app met docker-compose, bv. 8090. Een gewone of gebouwde site heeft dit niet nodig."
+            hint="Mag leeg blijven: RawendOS zoekt de poort zelf. Enkel invullen als een app er meer dan één heeft."
             placeholder="8090"
             inputMode="numeric"
           />
@@ -236,7 +238,7 @@ function ProjectPicker({
   value,
   onChange,
 }: {
-  projects: { name: string; path: string; kind: keyof typeof kindLabel }[];
+  projects: ProjectCandidate[];
   loading: boolean;
   error: unknown;
   value: string | null;
@@ -248,24 +250,26 @@ function ProjectPicker({
     return (
       <div className="rounded-2xl bg-sunken p-5 text-center text-[13px] text-muted">
         <FolderSearch className="mx-auto mb-2 size-6 text-subtle" />
-        Geen nieuwe projecten gevonden in je thuismap of sitesmap.
+        Geen nieuwe projecten gevonden. RawendOS zoekt in je sitesmap, je thuismap, /var/www, /srv, /opt en bij alles wat in Docker draait. Staat je site enkel op je laptop? Kies dan Uploaden.
       </div>
     );
   }
   return (
-    <ul className="max-h-52 space-y-1.5 overflow-y-auto pr-1" role="listbox" aria-label="Projecten op de server">
+    <ul className="max-h-64 space-y-1.5 overflow-y-auto pr-1" role="listbox" aria-label="Projecten op de server">
       {projects.map((p) => (
         <li key={p.path}>
           <button
             role="option"
             aria-selected={value === p.path}
+            disabled={!!p.problem}
             onClick={() => onChange(p.path, p.name)}
-            className={cn('glass-tile flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-shadow', value === p.path && 'ring-2 ring-accent')}
+            className={cn('glass-tile flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left transition-shadow', value === p.path && 'ring-2 ring-accent', p.problem && 'opacity-70')}
           >
             <FolderOpen className="size-4 shrink-0 text-accent" />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[13.5px] font-medium">{p.name}</span>
               <span className="block truncate font-mono text-[11px] text-subtle">{p.path}</span>
+              {p.problem && <span className="mt-0.5 block text-[12px] text-warning">{p.problem}</span>}
             </span>
             <span className="shrink-0 text-[11.5px] text-muted">{kindLabel[p.kind]}</span>
           </button>

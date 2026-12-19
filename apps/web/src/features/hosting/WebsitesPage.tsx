@@ -29,9 +29,9 @@ import { SourceBadge } from '@/features/server/SourceBadge';
 import { errorMessage } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { bytes, relativeTime, shortDateTime } from '@/lib/format';
-import { NewSiteDialog } from './NewSiteDialog';
+import { NewSiteDialog, type Mode } from './NewSiteDialog';
 import { frameworkLabel, kindLabel, LogViewer, pct, StatusBadge, UptimeBars } from './parts';
-import { useBackups, useDomainCheck, useSiteMutations, useSites, useUptime } from './queries';
+import { useBackups, useDomainCheck, useProjects, useSiteHints, useSiteMutations, useSites, useUptime } from './queries';
 import { DeleteDialog, JobDialog, RestoreDialog, UpdateDialog } from './SiteDialogs';
 
 type Tab = 'overview' | 'logs' | 'backups' | 'settings';
@@ -46,6 +46,11 @@ export function WebsitesPage() {
   const sites = useSites();
   const [selected, setSelected] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const [mode, setMode] = useState<Mode>('upload');
+  const create = (m: Mode) => {
+    setMode(m);
+    setCreating(true);
+  };
   const [focus, setFocus] = useState({ index: 1, key: 0 });
   const select = (name: string) => {
     setSelected(name);
@@ -68,7 +73,7 @@ export function WebsitesPage() {
         actions={
           <>
             <SourceBadge />
-            <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setCreating(true)}>
+            <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => create('upload')}>
               Nieuwe website
             </Button>
           </>
@@ -84,15 +89,15 @@ export function WebsitesPage() {
       ) : sites.isLoading ? (
         <div className="flex-1 animate-pulse rounded-[22px] bg-sunken" />
       ) : !list.length ? (
-        <EmptyState onCreate={() => setCreating(true)} />
+        <EmptyState onCreate={() => create('upload')} />
       ) : (
         <Deck className="grid-cols-[minmax(0,0.85fr)_minmax(0,1.9fr)]" labels={['Je websites', 'Details']} focus={focus}>
-          <SiteList sites={list} selected={site?.name ?? null} onSelect={select} />
+          <SiteList sites={list} selected={site?.name ?? null} onSelect={select} onLink={() => create('link')} />
           {site && <SiteDetail key={site.name} site={site} />}
         </Deck>
       )}
 
-      <NewSiteDialog open={creating} onOpenChange={setCreating} onCreated={setSelected} />
+      <NewSiteDialog open={creating} start={mode} onOpenChange={setCreating} onCreated={setSelected} />
     </>
   );
 }
@@ -120,11 +125,12 @@ function EmptyState({ onCreate }: { onCreate: () => void }) {
 
 // ---------------------------------------------------------------- lijst
 
-function SiteList({ sites, selected, onSelect }: { sites: Site[]; selected: string | null; onSelect: (name: string) => void }) {
+function SiteList({ sites, selected, onSelect, onLink }: { sites: Site[]; selected: string | null; onSelect: (name: string) => void; onLink: () => void }) {
+  const other = useProjects(true).data?.length ?? 0;
   return (
     <Card className="h-full">
       <CardHeader icon={<Globe />} title="Je websites" description="Kies een site voor de details" />
-      <CardBody className="space-y-1.5">
+      <CardBody className="@container space-y-1.5">
         {sites.map((s) => (
           <button
             key={s.name}
@@ -141,10 +147,29 @@ function SiteList({ sites, selected, onSelect }: { sites: Site[]; selected: stri
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[14px] font-medium">{s.name}</span>
               <span className="block truncate text-[12px] text-subtle">{s.domain ?? kindLabel[s.kind]}</span>
+              {/* In een smalle lijst staat de status onder de naam, anders blijft er geen plaats voor de naam. */}
+              <span className="mt-1 block @min-[20rem]:hidden">
+                <StatusBadge status={s.status} />
+              </span>
             </span>
-            <StatusBadge status={s.status} />
+            <span className="hidden shrink-0 @min-[20rem]:block">
+              <StatusBadge status={s.status} />
+            </span>
           </button>
         ))}
+        {other > 0 && (
+          <button onClick={onLink} className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-line-strong px-3 py-2.5 text-left transition-colors hover:bg-sunken">
+            <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-sunken text-muted">
+              <Plus className="size-4" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-medium">
+                {other} {other === 1 ? 'project' : 'projecten'} nog niet toegevoegd
+              </span>
+              <span className="block text-[12px] text-subtle">Gevonden op je server. Tik om te koppelen.</span>
+            </span>
+          </button>
+        )}
       </CardBody>
     </Card>
   );
@@ -191,16 +216,18 @@ function SiteDetail({ site }: { site: Site }) {
               {site.domain} <ExternalLink className="size-3.5" />
             </a>
           ) : (
-            <p className="mt-0.5 text-[13px] text-subtle">Nog geen domein gekoppeld</p>
+            <button onClick={() => setTab('settings')} className="mt-0.5 text-left text-[13px] text-accent hover:underline">
+              Nog geen domein. Nu koppelen
+            </button>
           )}
         </div>
         <div className="flex flex-wrap gap-1.5">
           <Button size="sm" variant="primary" icon={<Upload className="size-3.5" />} onClick={() => setUpdating(true)}>
             Nieuwe versie
           </Button>
-          {site.kind !== 'static' && (
-            <Button size="sm" icon={<Hammer className="size-3.5" />} onClick={() => run('rebuild', `${site.name} opnieuw bouwen`)} disabled={action.isPending}>
-              Opnieuw bouwen
+          {(site.kind !== 'static' || site.linked) && (
+            <Button size="sm" icon={<Hammer className="size-3.5" />} onClick={() => run('rebuild', `${site.name} ${site.kind === 'static' ? 'bijwerken' : 'opnieuw bouwen'}`)} disabled={action.isPending}>
+              {site.kind === 'static' ? 'Wijzigingen tonen' : 'Opnieuw bouwen'}
             </Button>
           )}
           {site.kind === 'compose' && !stopped && (
@@ -391,17 +418,37 @@ function Backups({ site, onStarted }: { site: Site; onStarted: (id: string) => v
   );
 }
 
+/** Voorstellen onder een veld: tik om in te vullen. */
+function Found({ label, items, onPick }: { label: string; items: string[]; onPick: (v: string) => void }) {
+  if (!items.length) return null;
+  return (
+    <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[12.5px] text-subtle">
+      {label}:
+      {items.map((v) => (
+        <button key={v} type="button" onClick={() => onPick(v)} className="min-h-8 rounded-full bg-accent-soft px-3 font-medium text-accent hover:bg-accent/20">
+          {v}
+        </button>
+      ))}
+    </p>
+  );
+}
+
 function SettingsTab({ site, onDeleted }: { site: Site; onDeleted: (id: string) => void }) {
   const { update } = useSiteMutations();
   const [domain, setDomain] = useState(site.domain ?? '');
   const [port, setPort] = useState(site.port ? String(site.port) : '');
   const [protectedText, setProtectedText] = useState(site.protected.join(', '));
+  const hints = useSiteHints(site.name).data;
+  const ports = hints?.ports.filter((p) => !p.local) ?? [];
+  const closed = !ports.length && !!hints?.ports.length;
   const [deleting, setDeleting] = useState(false);
 
   const save = async (patch: Parameters<typeof update.mutateAsync>[0]) => {
     try {
-      await update.mutateAsync(patch);
+      const saved = await update.mutateAsync(patch);
+      setPort(saved.port ? String(saved.port) : '');
       toast.success('Opgeslagen.');
+      if (saved.notice) toast[saved.notice.level](saved.notice.text);
     } catch (error) {
       toast.error(errorMessage(error));
     }
@@ -417,8 +464,23 @@ function SettingsTab({ site, onDeleted }: { site: Site; onDeleted: (id: string) 
           <p className="text-[13px] font-medium">Domein en poort</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="Domein" value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="mijnsite.duckdns.org" hint="Leeg laten = geen domein. HTTPS regelt Caddy zelf." autoComplete="off" />
-          {site.kind === 'compose' && <Field label="Poort van de app" value={port} onChange={(e) => setPort(e.target.value.replace(/\D/g, ''))} placeholder="8090" inputMode="numeric" />}
+          <div>
+            <Field label="Domein" value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="mijnsite.duckdns.org" hint="Het domein moet al naar je thuisadres wijzen. HTTPS regelt Caddy zelf." autoComplete="off" />
+            <Found label="In je Caddyfile" items={hints?.domains.filter((d) => d !== domain) ?? []} onPick={setDomain} />
+          </div>
+          {site.kind === 'compose' && (
+            <div>
+              <Field
+                label="Poort van de app"
+                value={port}
+                onChange={(e) => setPort(e.target.value.replace(/\D/g, ''))}
+                placeholder={ports.length === 1 ? String(ports[0]!.port) : 'bv. 8090'}
+                hint={closed ? 'Deze app is enkel open op 127.0.0.1. Bij opslaan lees je hoe je dat aanpast.' : ports.length > 1 ? 'Deze app heeft meer poorten. Kies die van de website.' : 'Mag leeg blijven; RawendOS zoekt de poort zelf.'}
+                inputMode="numeric"
+              />
+              <Found label="Gevonden" items={ports.map((p) => String(p.port)).filter((p) => p !== port)} onPick={setPort} />
+            </div>
+          )}
         </div>
         <Field
           label="Beschermde bestanden en mappen"

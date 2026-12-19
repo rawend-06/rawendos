@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { defaultPrintOptions, type KnownPrinter, type PrinterSetup, type PrinterStatus, type PrinterTest, type PrintOptions, type SpoolJob } from '@rawendos/shared';
 import { exists, HostingError } from '../hosting/files';
 import { hostOfUri, lpArgs, paperState, parseActiveJobs, parseAttributes, parseCompleted, parseOptions, parseQueues, parseQueueState, parseReasons, parseRequestId, parseSupplies } from './parse';
+import { addPrinter, invalidAttribute } from './ipp-filter';
 import { testPage } from './pdf';
 import { PrintFiles, type PrinterProvider } from './provider';
 
@@ -126,9 +127,10 @@ export class LinuxPrinter implements PrinterProvider {
       if (!t.reachable) throw new HostingError(t.message, 409, 'unreachable');
       queue = QUEUE;
       try {
-        await run('lpadmin', ['-p', QUEUE, '-E', '-v', `ipp://${input.host}/ipp/print`, '-m', 'everywhere'], { env, timeout: 60_000 });
+        await addPrinter((args) => run('lpadmin', args, { env, timeout: 60_000 }), QUEUE, input.host);
       } catch (e) {
         if (/forbidden|not authorized|password/i.test((e as ExecError).stderr ?? '')) throw new HostingError('De agent mag geen printers toevoegen. Voer op de server uit: sudo usermod -aG lpadmin rawendos (en herstart de agent).', 403, 'not_allowed');
+        if (invalidAttribute(e)) throw new HostingError(`De printer stuurt gegevens die de printerdienst niet aanvaardt (${invalidAttribute(e)}). Een update van de printersoftware kan helpen.`, 502, 'bad_printer_data');
         throw new HostingError(`Toevoegen mislukte: ${explain(e, 'onbekende fout')}`, 502, 'setup_failed');
       }
     }

@@ -23,6 +23,15 @@ export interface Runtime {
   build(dir: string, log: Log): Promise<void>;
 
   reloadCaddy(log: Log): Promise<void>;
+  /** Mappen van de server die de Caddy-container ziet. Null als dat niet te weten is. */
+  caddyMounts(): Promise<Mount[] | null>;
+  /** De Caddyfile zoals Caddy die leest, of null. */
+  caddyConfig(): Promise<string | null>;
+}
+
+export interface Mount {
+  source: string;
+  target: string;
 }
 
 /** `purge` is `down` met de volumes (gegevens) erbij. */

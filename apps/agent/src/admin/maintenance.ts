@@ -106,7 +106,7 @@ export class LinuxMaintenance implements Maintenance {
 
     const updates = await this.updates().catch(() => null);
     if (updates) {
-      items.push({ id: 'updates', label: 'Updates', status: updates.packages.length ? 'warning' : 'ok', detail: updates.packages.length ? `${updates.packages.length} pakketten kunnen bijgewerkt worden.` : 'Alles is bijgewerkt.' });
+      items.push({ id: 'updates', label: 'Systeemupdates', status: updates.packages.length ? 'warning' : 'ok', detail: updates.packages.length ? `${updates.packages.length} ${updates.packages.length === 1 ? 'update staat' : 'updates staan'} klaar. Dat is normaal; installeer ze af en toe.` : 'Alles is bijgewerkt.' });
       if (updates.rebootRequired) items.push({ id: 'reboot', label: 'Herstart nodig', status: 'warning', detail: 'Na de laatste updates moet de server herstarten.' });
     }
     return { source: 'linux', checkedAt: Date.now(), items };
@@ -191,7 +191,7 @@ export class DemoMaintenance implements Maintenance {
   async health(snapshot: MetricsSnapshot | null): Promise<HealthReport> {
     const items = [...baseChecks(snapshot), ...(await containerChecks(this.runtime, this.caddyName))];
     items.push({ id: 'services', label: 'Systeemdiensten', status: 'ok', detail: 'Alle diensten draaien.' });
-    items.push({ id: 'updates', label: 'Updates', status: this.pending.length ? 'warning' : 'ok', detail: this.pending.length ? `${this.pending.length} pakketten kunnen bijgewerkt worden.` : 'Alles is bijgewerkt.' });
+    items.push({ id: 'updates', label: 'Systeemupdates', status: this.pending.length ? 'warning' : 'ok', detail: this.pending.length ? `${this.pending.length} ${this.pending.length === 1 ? 'update staat' : 'updates staan'} klaar. Dat is normaal; installeer ze af en toe.` : 'Alles is bijgewerkt.' });
     if (this.reboot) items.push({ id: 'reboot', label: 'Herstart nodig', status: 'warning', detail: 'Na de laatste updates moet de server herstarten.' });
     return { source: 'demo', checkedAt: Date.now(), items };
   }
