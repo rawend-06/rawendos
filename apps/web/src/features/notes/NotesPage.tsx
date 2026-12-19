@@ -6,6 +6,7 @@ import type { ColorName, Note } from '@rawendos/shared';
 import { Deck } from '@/components/layout/Deck';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ActionMenu } from '@/components/ui/ActionMenu';
+import { ask } from '@/components/ui/Ask';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
@@ -171,8 +172,8 @@ export function NotesPage() {
     else actions.createFolder.mutate(folderDialog.name.trim(), { ...done, onSuccess: (f) => (setFolderDialog(null), setFolder(f.id)) });
   };
 
-  const removeFolder = (id: number, name: string) => {
-    if (!window.confirm(`Map "${name}" verwijderen? De notities erin blijven bestaan, zonder map.`)) return;
+  const removeFolder = async (id: number, name: string) => {
+    if (!(await ask({ title: `Map "${name}" verwijderen?`, text: 'De notities erin blijven bestaan, zonder map.' }))) return;
     actions.removeFolder.mutate(id, { onSuccess: () => (setFolder('all'), setFolderDialog(null)) });
   };
 
@@ -246,7 +247,7 @@ export function NotesPage() {
           </CardBody>
         </Card>
 
-        <Card className="h-full" style={current?.color ? { ...colorVar(current.color), background: `linear-gradient(180deg, color-mix(in oklab, ${colorHex[current.color]} 10%, transparent), transparent 40%)` } : undefined}>
+        <Card className="h-full max-lg:!h-full" style={current?.color ? { ...colorVar(current.color), background: `linear-gradient(180deg, color-mix(in oklab, ${colorHex[current.color]} 10%, transparent), transparent 40%)` } : undefined}>
           {current ? (
             <div className="flex min-h-0 flex-1 flex-col gap-3 p-4 sm:p-5">
               <div className="flex shrink-0 items-center gap-2">

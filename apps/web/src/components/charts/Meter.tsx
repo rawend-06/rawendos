@@ -65,7 +65,6 @@ export function RingMeter({
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={c}
-          style={{ filter: 'drop-shadow(0 0 5px color-mix(in oklab, var(--tone) 55%, transparent))' }}
           initial={false}
           animate={{ strokeDashoffset: c * (1 - pct) }}
           transition={{ type: 'spring', stiffness: 80, damping: 20 }}

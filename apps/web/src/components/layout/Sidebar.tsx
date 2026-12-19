@@ -5,7 +5,6 @@ import { findNavItem, useNav } from '@/app/nav';
 import { Logo } from '@/components/brand/LogoMark';
 import { toneClass } from '@/components/ui/Tile';
 import { cn } from '@/lib/cn';
-import { followPointer } from '@/lib/follow-pointer';
 import { SidebarStatus } from './SidebarStatus';
 
 export function Sidebar() {
@@ -15,7 +14,7 @@ export function Sidebar() {
   const rows = navGroups.reduce((n, g) => n + g.items.length, 0);
 
   return (
-    <aside className="glass hidden w-[236px] shrink-0 flex-col rounded-[26px] text-fg lg:flex">
+    <aside className="glass hidden w-[236px] shrink-0 flex-col rounded-[20px] text-fg lg:flex">
       <div className="px-5 pt-4 pb-2.5 [@media(max-height:820px)]:pt-3 [@media(max-height:820px)]:pb-1.5">
         <Link to="/" className="rounded-xl" aria-label="RawendOS, naar het overzicht">
           <Logo size={32} />
@@ -43,18 +42,17 @@ export function Sidebar() {
                         'nav-link group relative flex h-[var(--row)] items-center gap-3 rounded-[10px] px-3 text-[min(13px,calc(var(--row)-3px))] font-medium transition-colors duration-150',
                         isActive ? 'text-white' : 'text-muted hover:text-fg',
                       )}
-                      onPointerMove={followPointer}
                       aria-current={isActive ? 'page' : undefined}
                     >
                       {isActive && (
                         <motion.span
                           layoutId="sidebar-active"
-                          className="bg-brand absolute inset-0 rounded-[10px] shadow-[inset_0_1px_0_rgb(255_255_255/0.2),0_8px_22px_-10px_var(--accent)]"
+                          className="bg-brand absolute inset-0 rounded-[10px]"
                           transition={{ type: 'spring', stiffness: 520, damping: 40 }}
                         />
                       )}
-                      <Icon className={cn('nav-icon relative size-4 shrink-0', isActive ? 'text-white' : 'text-[var(--tone)]')} />
-                      <span className="nav-label relative truncate">{item.label}</span>
+                      <Icon className={cn('relative size-4 shrink-0', isActive ? 'text-white' : 'text-[var(--tone)]')} />
+                      <span className="relative truncate">{item.label}</span>
                     </Link>
                   </li>
                 );

@@ -27,16 +27,30 @@ def write_all(target, data):
     while data:
         n = os.write(target, data)
         data = data[n:]
-watch = [fd, 0, 3]
+# Nooit wachten tot de shell invoer aanneemt: bij een grote plakactie wacht die op zijn beurt
+# tot wij zijn uitvoer lezen, en dan staat alles vast. Wat nog niet past, blijft in todo.
+os.set_blocking(fd, False)
+TODO_LIMIT = 65536
+watch = [fd, 3]
 buf = b''
+todo = b''
 while True:
     try:
-        ready, _, _ = select.select(watch, [], [])
+        ready, writable, _ = select.select(watch + ([0] if len(todo) < TODO_LIMIT else []), [fd] if todo else [], [])
     except InterruptedError:
         continue
+    if fd in writable:
+        try:
+            todo = todo[os.write(fd, todo):]
+        except BlockingIOError:
+            pass
+        except OSError:
+            break
     if fd in ready:
         try:
             data = os.read(fd, 65536)
+        except BlockingIOError:
+            continue
         except OSError:
             break
         if not data:
@@ -46,7 +60,7 @@ while True:
         data = os.read(0, 65536)
         if not data:
             break
-        write_all(fd, data)
+        todo += data
     if 3 in ready:
         data = os.read(3, 4096)
         if not data:

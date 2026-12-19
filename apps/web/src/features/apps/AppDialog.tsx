@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 import { ArrowUpCircle, Database, Dices, ExternalLink, Info, KeyRound, Play, RotateCw, Settings2, Square, Trash2 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { checkAppValues, installAppSchema, type AppDef, type AppField, type AppList, type AppStatus } from '@rawendos/shared';
+import { ask } from '@/components/ui/Ask';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Field } from '@/components/ui/Field';
@@ -168,8 +169,8 @@ function Manage({ def, status: s, host, onJob, onConfigure }: { def: AppDef; sta
   const own = s.state !== 'external';
   const run = (a: 'start' | 'stop' | 'restart' | 'update') => action.mutate({ id: def.id, action: a }, { onSuccess: (j) => onJob(j.id) });
   const busy = (a: string) => action.isPending && action.variables.action === a;
-  const drop = (purge: boolean) => {
-    if (purge && !window.confirm(`Alle gegevens van ${def.name} definitief wissen? Dit kan je niet terugdraaien.`)) return;
+  const drop = async (purge: boolean) => {
+    if (purge && !(await ask({ title: `Alle gegevens van ${def.name} wissen?`, text: 'Dit kan je niet ongedaan maken.', action: 'Definitief wissen' }))) return;
     remove.mutate({ id: def.id, purge }, { onSuccess: (j) => onJob(j.id) });
   };
 

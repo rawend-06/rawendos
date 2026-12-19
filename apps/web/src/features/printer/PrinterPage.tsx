@@ -7,6 +7,7 @@ import { Deck } from '@/components/layout/Deck';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge } from '@/components/ui/Badge';
+import { ask } from '@/components/ui/Ask';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Field } from '@/components/ui/Field';
@@ -378,7 +379,7 @@ function JobsCard({ admin }: { admin: boolean }) {
         icon={<FileText />}
         title="Wachtrij en geschiedenis"
         description={active ? (active === 1 ? '1 opdracht bezig' : `${active} opdrachten bezig`) : admin ? 'Van iedereen' : 'Wat jij hebt afgedrukt'}
-        action={finished > 0 && <Button size="icon" variant="ghost" aria-label="Geschiedenis wissen" icon={<Trash2 className="size-4" />} onClick={() => window.confirm('Je geschiedenis van afdrukken wissen?') && clear.mutate()} />}
+        action={finished > 0 && <Button size="icon" variant="ghost" aria-label="Geschiedenis wissen" icon={<Trash2 className="size-4" />} onClick={async () => (await ask({ title: 'Je geschiedenis van afdrukken wissen?', action: 'Wissen' })) && clear.mutate()} />}
       />
       <div className="min-h-0 flex-1 overflow-y-auto px-2 py-2 [scrollbar-width:thin] sm:px-3">
         {!data ? (

@@ -15,7 +15,7 @@ function useNow(intervalMs = 5000) {
   return now;
 }
 
-/** Glazen kaartje onderaan de zijbalk: klok en datum, en voor de beheerder de status van de server. */
+/** Kaartje onderaan de zijbalk: klok en datum, en voor de beheerder de status van de server. */
 export function SidebarStatus() {
   const now = useNow();
   const { role } = useUser();
@@ -23,20 +23,12 @@ export function SidebarStatus() {
   const online = !!status?.online;
   const mem = snapshot ? (snapshot.memory.used / snapshot.memory.total) * 100 : null;
 
-  const glow = (
-    <>
-      {/* gloed achter het glas */}
-      <div className="absolute inset-0 bg-[linear-gradient(140deg,color-mix(in_oklab,var(--accent)_32%,transparent),color-mix(in_oklab,var(--accent-2)_14%,transparent)_55%,transparent)]" aria-hidden />
-      <div className="absolute -top-10 -right-8 size-28 rounded-full bg-accent/35 blur-2xl" aria-hidden />
-    </>
-  );
   const dot = <span className={cn('size-1.5 shrink-0 rounded-full', online ? 'bg-success shadow-[0_0_8px_var(--success)]' : 'bg-danger')} />;
 
   return (
     <>
       {/* Hoog scherm: volledige kaart. */}
-      <div className="relative mx-3 mb-3 hidden overflow-hidden rounded-[20px] border border-[var(--glass-border)] p-3.5 [@media(min-height:960px)]:block">
-        {glow}
+      <div className="relative mx-3 mb-3 hidden overflow-hidden rounded-[20px] border border-line bg-accent-soft p-3.5 [@media(min-height:960px)]:block">
         <div className="relative">
           <p className="text-[26px] leading-none font-bold tracking-[-0.03em] text-fg tabular">{clockTime(now)}</p>
           <p className="mt-1 truncate text-[11.5px] text-muted first-letter:uppercase">{longDate(new Date(now))}</p>
@@ -55,8 +47,7 @@ export function SidebarStatus() {
       </div>
 
       {/* Middelhoog scherm: smalle balk met klok en serverstatus. */}
-      <div className="relative mx-3 mb-3 hidden items-center gap-2.5 overflow-hidden rounded-[16px] border border-[var(--glass-border)] px-3 py-2 [@media(min-height:821px)_and_(max-height:959px)]:flex">
-        {glow}
+      <div className="relative mx-3 mb-3 hidden items-center gap-2.5 overflow-hidden rounded-[16px] border border-line bg-accent-soft px-3 py-2 [@media(min-height:821px)_and_(max-height:959px)]:flex">
         <p className="relative text-[17px] font-bold tracking-[-0.02em] text-fg tabular">{clockTime(now)}</p>
         {role === 'admin' ? (
           <Link to="/server" className="relative ml-auto flex min-w-0 items-center gap-1.5 text-[11.5px] text-muted hover:text-fg">

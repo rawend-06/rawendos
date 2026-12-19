@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { addMonths, todayLocal, type ColorName, type Expense, type ExpenseCategory, type FixedExpense } from '@rawendos/shared';
 import { Deck } from '@/components/layout/Deck';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { ask } from '@/components/ui/Ask';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
@@ -53,17 +54,20 @@ function HistoryChart({ history, budget, current }: { history: ExpenseData['summ
           </span>
         ))}
       </div>
-      <table className="sr-only">
-        <caption>Uitgaven per maand</caption>
-        <tbody>
-          {history.map((h) => (
-            <tr key={h.month}>
-              <th>{h.month}</th>
-              <td>{euro(h.spent)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {/* Een tabel negeert "height: 1px", daarom zit ze in een verborgen blok. */}
+      <div className="sr-only">
+        <table>
+          <caption>Uitgaven per maand</caption>
+          <tbody>
+            {history.map((h) => (
+              <tr key={h.month}>
+                <th>{h.month}</th>
+                <td>{euro(h.spent)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </figure>
   );
 }
@@ -206,7 +210,7 @@ function CategoriesDialog({ open, onClose, categories }: { open: boolean; onClos
               }}
               className={cn(inputClass, 'h-9 w-24 text-right tabular')}
             />
-            <Button size="icon" variant="ghost" className="size-9" aria-label={`${c.name} verwijderen`} onClick={() => window.confirm(`Categorie "${c.name}" verwijderen? De uitgaven blijven, zonder categorie.`) && actions.removeCategory.mutate(c.id, { onError: fail })} icon={<Trash2 className="size-4" />} />
+            <Button size="icon" variant="ghost" className="size-9" aria-label={`${c.name} verwijderen`} onClick={async () => (await ask({ title: `Categorie "${c.name}" verwijderen?`, text: 'De uitgaven blijven, zonder categorie.' })) && actions.removeCategory.mutate(c.id, { onError: fail })} icon={<Trash2 className="size-4" />} />
           </div>
         ))}
         <form
@@ -288,12 +292,11 @@ function FixedCard({ fixed, categories }: { fixed: FixedExpense[]; categories: E
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[14px] font-medium">{f.description}</p>
                   <p className="text-[12px] text-muted">
-                    Elke maand op de {f.day}e{f.categoryId ? ` · ${categories.find((c) => c.id === f.categoryId)?.name ?? ''}` : ''}
+                    <span className="font-semibold text-fg tabular">{euro(f.amount)}</span> · elke {f.day}e{f.categoryId ? ` · ${categories.find((c) => c.id === f.categoryId)?.name ?? ''}` : ''}
                   </p>
                 </div>
-                <span className="text-[14px] font-semibold tabular">{euro(f.amount)}</span>
                 <Switch checked={f.active} onChange={(active) => actions.saveFixed.mutate({ ...f, active }, { onError: fail })} label={`${f.description} actief`} />
-                <button onClick={() => window.confirm(`"${f.description}" niet meer elke maand boeken? Wat al geboekt is, blijft staan.`) && actions.removeFixed.mutate(f.id)} className="text-subtle opacity-0 group-hover:opacity-100 hover:text-danger focus:opacity-100" aria-label={`${f.description} verwijderen`}>
+                <button onClick={async () => (await ask({ title: `"${f.description}" niet meer elke maand boeken?`, text: 'Wat al geboekt is, blijft staan.', action: 'Niet meer boeken' })) && actions.removeFixed.mutate(f.id)} className="text-subtle opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 hover:text-danger focus:opacity-100" aria-label={`${f.description} verwijderen`}>
                   <Trash2 className="size-4" />
                 </button>
               </div>

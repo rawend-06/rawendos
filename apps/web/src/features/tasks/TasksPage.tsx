@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 're
 import { parseQuickAdd, todayLocal, type ColorName, type SmartList, type Task, type TaskList } from '@rawendos/shared';
 import { Deck } from '@/components/layout/Deck';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { ask } from '@/components/ui/Ask';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
@@ -119,7 +120,7 @@ export function TaskRow({ task, subtasks, list, onOpen, compact }: { task: Task;
       {task.priority > 0 && !task.doneAt && <span className={cn('pt-0.5 text-[12px] font-bold', task.priority >= 3 ? 'text-danger' : task.priority === 2 ? 'text-warning' : 'text-subtle')}>{'!'.repeat(task.priority)}</span>}
       <button
         onClick={() => actions.update.mutate({ id: task.id, patch: { important: !task.important } })}
-        className={cn('grid size-7 shrink-0 place-items-center rounded-lg', task.important ? 'text-amber-500' : 'text-subtle opacity-0 group-hover:opacity-100 focus:opacity-100')}
+        className={cn('grid size-7 shrink-0 place-items-center rounded-lg', task.important ? 'text-amber-500' : 'text-subtle opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 focus:opacity-100')}
         aria-label={task.important ? 'Niet meer belangrijk' : 'Belangrijk maken'}
         aria-pressed={task.important}
       >
@@ -197,8 +198,8 @@ export function TasksPage() {
     else actions.createList.mutate(body, done);
   };
 
-  const removeList = (l: TaskList) => {
-    if (!window.confirm(`Lijst "${l.name}" verwijderen? De taken erin blijven bestaan, zonder lijst.`)) return;
+  const removeList = async (l: TaskList) => {
+    if (!(await ask({ title: `Lijst "${l.name}" verwijderen?`, text: 'De taken erin blijven bestaan, zonder lijst.' }))) return;
     actions.removeList.mutate(l.id, { onSuccess: () => (setNewList(null), setSel({ smart: 'all' })), onError: (err) => toast.error(errorMessage(err)) });
   };
 
@@ -240,7 +241,7 @@ export function TasksPage() {
                 {lists.map((l) => (
                   <div key={l.id} className="group relative">
                     {navItem({ list: l.id }, l.name, <span className={dotClass} />, l.color, `l${l.id}`)}
-                    <button onClick={() => setNewList({ id: l.id, name: l.name, color: l.color })} className="absolute top-1/2 right-8 -translate-y-1/2 rounded-md px-1.5 text-[11.5px] text-subtle opacity-0 group-hover:opacity-100 hover:text-fg focus:opacity-100">
+                    <button onClick={() => setNewList({ id: l.id, name: l.name, color: l.color })} className="absolute top-1/2 right-8 -translate-y-1/2 rounded-md px-1.5 text-[11.5px] text-subtle opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 hover:text-fg focus:opacity-100">
                       wijzig
                     </button>
                   </div>

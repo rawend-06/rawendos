@@ -26,7 +26,7 @@ import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
-import { Field } from '@/components/ui/Field';
+import { Field, inputClass } from '@/components/ui/Field';
 import { toast } from '@/components/ui/Toaster';
 import { isCancelled, requestConfirm, withConfirm } from '@/features/admin/confirm';
 import { usePref, useTerminals } from '@/features/admin/queries';
@@ -75,6 +75,7 @@ export function TerminalPage() {
   const [mods, setMods] = useState({ ctrl: false, alt: false });
   const [full, setFull] = useState(false);
   const [manage, setManage] = useState(false);
+  const [pasteOpen, setPasteOpen] = useState(false);
   const [opening, setOpening] = useState(false);
   const view = useRef<TerminalHandle>(null);
 
@@ -152,7 +153,8 @@ export function TerminalPage() {
     try {
       await view.current?.paste();
     } catch {
-      toast.error('Plakken mag niet in deze browser. Gebruik Ctrl+Shift+V of lang drukken.');
+      // Via http of zonder toestemming mag een knop het klembord niet lezen: dan plak je in een venster.
+      setPasteOpen(true);
     }
   };
 
@@ -318,8 +320,57 @@ export function TerminalPage() {
           </div>
         )}
       </Card>
+      <PasteDialog open={pasteOpen} onClose={() => setPasteOpen(false)} onPaste={(text) => view.current?.pasteText(text)} />
       <QuickCommandsDialog open={manage} onClose={() => setManage(false)} commands={commands.value} onChange={commands.set} />
     </>
+  );
+}
+
+/** Voor als de browser het klembord niet laat lezen (http-adres, gsm): hier plakken werkt altijd. */
+function PasteDialog({ open, onClose, onPaste }: { open: boolean; onClose: () => void; onPaste: (text: string) => void }) {
+  const [text, setText] = useState('');
+  const close = () => {
+    setText('');
+    onClose();
+  };
+  const submit = () => {
+    if (!text) return;
+    onPaste(text);
+    close();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && close()} title="Plakken in de terminal" description="Je browser laat de knop niet zelf bij je klembord. Plak je tekst hieronder.">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+        className="flex flex-col gap-3"
+      >
+        <textarea
+          autoFocus
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault();
+              submit();
+            }
+          }}
+          rows={5}
+          aria-label="Tekst om te plakken"
+          placeholder="Plak hier…"
+          spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          className={cn(inputClass, 'h-auto resize-y py-2.5 font-mono text-[13px] leading-relaxed')}
+        />
+        <Button type="submit" variant="primary" disabled={!text}>
+          In de terminal zetten
+        </Button>
+      </form>
+    </Dialog>
   );
 }
 

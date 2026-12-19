@@ -4,10 +4,10 @@ import { cn } from '@/lib/cn';
 import { useActiveTabInView } from '@/lib/useActiveTabInView';
 
 /**
- * Kaarten die altijd binnen het scherm passen.
+ * Kaarten naast of onder elkaar.
  * - Laptop (lg en breder): een raster dat de hele hoogte vult; `className` bepaalt de kolommen en rijen.
- * - Gsm en tablet: één kaart per scherm, met de namen erboven om op te tikken; opzij vegen mag ook.
- * De pagina zelf scrollt dus nooit.
+ * - Gsm en tablet: alle kaarten onder elkaar, elk zo hoog als haar inhoud; de pagina scrollt.
+ * - Gsm met `focus` (lijst en detail, bv. notities): één kaart tegelijk, met de namen erboven om te wisselen.
  */
 export function Deck({ children, className, labels, focus, start = 0 }: { children: ReactNode; className?: string; labels?: string[]; /** Op gsm naar deze kaart schuiven telkens `focus.key` verandert. */ focus?: { index: number; key: number }; /** Met welke kaart je op gsm begint. */ start?: number }) {
   const wide = useMediaQuery('(min-width: 1024px)');
@@ -37,6 +37,18 @@ export function Deck({ children, className, labels, focus, start = 0 }: { childr
 
   if (wide) return <div className={cn('grid min-h-0 flex-1 gap-3', className)}>{items}</div>;
 
+  if (!focus) {
+    return (
+      <div className="flex shrink-0 flex-col gap-3">
+        {items.map((child, i) => (
+          <div key={i} className="flex min-w-0 flex-col">
+            {child}
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   const go = (i: number) => track.current?.scrollTo({ left: i * track.current.clientWidth, behavior: 'smooth' });
 
   return (
@@ -63,7 +75,7 @@ export function Deck({ children, className, labels, focus, start = 0 }: { childr
       )}
       <div ref={track} className="-mx-1 flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map((child, i) => (
-          <div key={i} className="flex h-full w-full shrink-0 snap-center snap-always flex-col px-1 [&>*]:min-h-0 [&>*]:flex-1">
+          <div key={i} className="flex h-full w-full shrink-0 snap-center snap-always flex-col px-1 [&>*]:h-auto [&>*]:max-h-full [&>*]:min-h-0">
             {child}
           </div>
         ))}

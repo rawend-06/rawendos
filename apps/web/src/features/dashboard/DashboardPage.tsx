@@ -85,7 +85,7 @@ export function DashboardPage() {
         }
         actions={
           <>
-            {hidden > 0 && <Badge>{hidden} past niet op het scherm</Badge>}
+            {hidden > 0 && <Badge>{hidden} {hidden === 1 ? 'past' : 'passen'} niet op het scherm</Badge>}
             <Button size="sm" icon={<SlidersHorizontal className="size-4" />} onClick={() => setCustomizing(true)}>
               Aanpassen
             </Button>
@@ -154,7 +154,7 @@ function QuickWidget() {
               <Link
                 key={id}
                 to={item.path}
-                className="group relative flex min-h-0 flex-col items-center justify-center gap-1.5 glass-tile rounded-2xl p-2 text-center transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_22px_-14px_var(--accent)]"
+                className="group relative flex min-h-0 flex-col items-center justify-center gap-1.5 glass-tile rounded-2xl p-2 text-center transition-colors hover:border-accent/50"
               >
                 <Tile tone={item.tone} size={32} soft>
                   <Icon />

@@ -22,7 +22,7 @@ export function BarChart({ bars, format, label, highlight, every = 1 }: { bars: 
   const current = active === null ? null : bars[active];
 
   return (
-    <figure className="relative flex h-full min-h-24 flex-col" onPointerLeave={() => setActive(null)}>
+    <figure className="relative flex h-full min-h-24 flex-col max-lg:h-[180px]" onPointerLeave={() => setActive(null)}>
       <p className="h-4 shrink-0 text-[10.5px] leading-none text-subtle tabular">{max > 0 ? format(max) : ''}</p>
       <div className="relative flex min-h-0 flex-1 items-stretch gap-[2px] border-b border-line bg-[linear-gradient(var(--line),var(--line))] bg-[length:100%_1px] bg-top bg-no-repeat" aria-hidden>
         {bars.map((b, i) => (

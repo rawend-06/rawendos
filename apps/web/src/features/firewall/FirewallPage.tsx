@@ -4,6 +4,7 @@ import { firewallRuleInputSchema, ruleCovers, type FirewallAction, type Firewall
 import { Deck } from '@/components/layout/Deck';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/Badge';
+import { ask } from '@/components/ui/Ask';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
@@ -30,7 +31,7 @@ export function FirewallPage() {
   const fw = status.data;
 
   const toggle = async (enabled: boolean) => {
-    if (!enabled && !window.confirm('De firewall uitzetten? Alle poorten waarop iets luistert zijn dan bereikbaar vanuit je netwerk, en vanaf internet als je modem ze doorstuurt.')) return;
+    if (!enabled && !(await ask({ title: 'De firewall uitzetten?', text: 'Alle poorten waarop iets luistert zijn dan bereikbaar vanuit je netwerk, en vanaf internet als je modem ze doorstuurt.', action: 'Uitzetten' }))) return;
     setBusy(true);
     await change(firewallApi.toggle(enabled), enabled ? 'De firewall staat aan.' : 'De firewall staat uit.');
     setBusy(false);
@@ -73,7 +74,7 @@ function RulesCard({ status, error, busy, onToggle }: { status?: FirewallStatus;
   const [removing, setRemoving] = useState<string | null>(null);
 
   const remove = async (r: FirewallRule) => {
-    if (!window.confirm(`Regel voor ${r.port ? `poort ${r.port}` : r.to} verwijderen?`)) return;
+    if (!(await ask({ title: `Regel voor ${r.port ? `poort ${r.port}` : r.to} verwijderen?` }))) return;
     setRemoving(r.id);
     await change(firewallApi.remove(r.id), 'Regel verwijderd.');
     setRemoving(null);

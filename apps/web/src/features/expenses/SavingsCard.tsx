@@ -1,6 +1,7 @@
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Banknote, Landmark, PiggyBank, Plus, Target, Trash2, User, Users } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { todayLocal, type ColorName, type SavingsIcon, type SavingsMove, type SavingsPot } from '@rawendos/shared';
+import { ask } from '@/components/ui/Ask';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
@@ -124,9 +125,9 @@ function PotDialog({ pot, pots, moves, onClose }: { pot: SavingsPot; pots: Savin
   const remove = (m: SavingsMove) =>
     actions.removeMove.mutate(m.id, { onSuccess: () => undoable(m.transferId ? 'Verplaatsing verwijderd.' : 'Boeking verwijderd.', () => actions.restoreMove(m.id)), onError: fail });
 
-  const deletePot = () => {
-    const warn = pot.balance !== 0 ? ` Er zit nog ${euro(pot.balance)} in; die boekingen verdwijnen mee.` : '';
-    if (!window.confirm(`Potje "${pot.name}" verwijderen?${warn} Dit kan je niet ongedaan maken.`)) return;
+  const deletePot = async () => {
+    const warn = pot.balance !== 0 ? `Er zit nog ${euro(pot.balance)} in; die boekingen verdwijnen mee. ` : '';
+    if (!(await ask({ title: `Potje "${pot.name}" verwijderen?`, text: `${warn}Dit kan je niet ongedaan maken.` }))) return;
     actions.removePot.mutate(pot.id, { onSuccess: () => (onClose(), toast.success(`${pot.name} verwijderd.`)), onError: fail });
   };
 
@@ -200,7 +201,7 @@ function PotDialog({ pot, pots, moves, onClose }: { pot: SavingsPot; pots: Savin
                         </span>
                       </span>
                       <span className={cn('text-[13.5px] font-semibold tabular', m.amount > 0 ? 'text-success' : 'text-fg')}>{euro(m.amount, { sign: true })}</span>
-                      <button onClick={() => remove(m)} className="text-subtle opacity-0 group-hover:opacity-100 hover:text-danger focus:opacity-100" aria-label="Boeking verwijderen">
+                      <button onClick={() => remove(m)} className="text-subtle opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 hover:text-danger focus:opacity-100" aria-label="Boeking verwijderen">
                         <Trash2 className="size-4" />
                       </button>
                     </div>

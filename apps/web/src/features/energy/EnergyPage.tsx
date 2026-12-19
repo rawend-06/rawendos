@@ -6,6 +6,7 @@ import { BarMeter } from '@/components/charts/Meter';
 import { Deck } from '@/components/layout/Deck';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/Badge';
+import { ask } from '@/components/ui/Ask';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
@@ -154,7 +155,7 @@ function MetersCard({ report: r, onEdit }: { report: EnergyReport; onEdit: (m: E
               <button key={m.id} type="button" onClick={() => onEdit(m)} aria-label={`${m.name} aanpassen`} className="group block w-full rounded-2xl px-2 py-2 text-left transition-colors hover:bg-sunken">
                 <span className="flex items-baseline gap-2">
                   <span className={cn('min-w-0 flex-1 truncate text-[14px] font-medium', !m.active && 'text-muted')}>
-                    {m.name} <Pencil className="inline size-3 text-subtle opacity-0 transition-opacity group-hover:opacity-100" />
+                    {m.name} <Pencil className="inline size-3 text-subtle opacity-0 transition-opacity group-hover:opacity-100 pointer-coarse:opacity-100" />
                   </span>
                   <span className="text-[14px] font-semibold tabular">{cost(m.kwh, r.price)}</span>
                 </span>
@@ -254,8 +255,8 @@ function MeterForm({ meter, onDone }: { meter: EnergyMeter | null; onDone: () =>
     const input = read('Test');
     if (input) test.mutate(input, { onError: (err) => setError(errorMessage(err)) });
   };
-  const drop = () => {
-    if (!meter || !window.confirm(`${meter.name} verwijderen? Alle metingen van dit toestel gaan weg en dat kan je niet ongedaan maken. Wil je alleen stoppen met meten, zet dan ‘Meten’ uit.`)) return;
+  const drop = async () => {
+    if (!meter || !(await ask({ title: `${meter.name} verwijderen?`, text: 'Alle metingen van dit toestel gaan weg en dat kan je niet ongedaan maken. Wil je alleen stoppen met meten, zet dan ‘Meten’ uit.' }))) return;
     remove.mutate(meter.id, {
       onSuccess: () => {
         toast.success(`${meter.name} verwijderd.`);

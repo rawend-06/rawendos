@@ -23,6 +23,7 @@ import {
 import { errorMessage } from '@/lib/api';
 import { relativeTime } from '@/lib/format';
 import { PasskeysCard } from './PasskeysCard';
+import { copyText } from '@/features/network/parts';
 
 export function SecuritySection() {
   return (
@@ -128,7 +129,7 @@ function TwoFactorSetupDialog({ open, onOpenChange }: { open: boolean; onOpenCha
               <Button
                 size="sm"
                 icon={<Copy className="size-4" />}
-                onClick={() => navigator.clipboard.writeText(codes.join('\n')).then(() => toast.success('Gekopieerd'))}
+                onClick={() => void copyText(codes.join('\n'))}
               >
                 Kopiëren
               </Button>

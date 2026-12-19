@@ -31,7 +31,9 @@ export function useGlobalShortcuts(handlers: { openPalette: () => void; openAdd:
     };
 
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+      // In de terminal hoort Ctrl+K bij de shell (bash, nano); Cmd+K op een Mac opent wel het zoekvenster.
+      const shellKey = e.ctrlKey && !!(e.target as HTMLElement | null)?.closest?.('.xterm');
+      if ((e.ctrlKey || e.metaKey) && !shellKey && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         ref.current.openPalette();
         return;

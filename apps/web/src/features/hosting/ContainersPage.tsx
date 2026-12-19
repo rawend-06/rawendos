@@ -4,6 +4,7 @@ import type { ContainerAction, ContainerInfo } from '@rawendos/shared';
 import { Deck } from '@/components/layout/Deck';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Badge } from '@/components/ui/Badge';
+import { ask } from '@/components/ui/Ask';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { inputClass } from '@/components/ui/Field';
@@ -106,10 +107,10 @@ export function ContainersPage() {
 function Row({ c, active, onSelect }: { c: ContainerInfo; active: boolean; onSelect: () => void }) {
   const action = useContainerAction();
   const info = stateInfo[c.state];
-  const run = (act: ContainerAction) => (e: MouseEvent) => {
+  const run = (act: ContainerAction) => async (e: MouseEvent) => {
     e.stopPropagation();
     // Caddy brengt ook RawendOS zelf naar buiten: stoppen maakt het paneel van buitenaf onbereikbaar.
-    if (act === 'stop' && c.name === 'caddy' && !window.confirm('Caddy stoppen? Al je websites én RawendOS zelf zijn dan van buitenaf niet meer bereikbaar.')) return;
+    if (act === 'stop' && c.name === 'caddy' && !(await ask({ title: 'Caddy stoppen?', text: 'Al je websites én RawendOS zelf zijn dan van buitenaf niet meer bereikbaar.', action: 'Stoppen' }))) return;
     action.mutate(
       { name: c.name, action: act },
       {

@@ -101,7 +101,8 @@ export function NoteEditor({ docKey, markdown, onChange, editorRef }: { docKey: 
   }, [editor, editorRef]);
 
   useEffect(() => {
-    if (!editor) return;
+    // Verschijnt de pagina traag, dan heeft Tiptap deze editor al opgeruimd en maakt het een nieuwe, met de juiste inhoud.
+    if (!editor || editor.isDestroyed) return;
     editor.commands.setContent(markdown, { contentType: 'markdown', emitUpdate: false });
   }, [docKey]); // eslint-disable-line react-hooks/exhaustive-deps
 

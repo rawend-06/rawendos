@@ -185,7 +185,7 @@ export function CheckItems({ items, onChange, placeholder = 'Iets toevoegen…',
         <div key={item.id} className={cn('group flex items-center gap-2.5 rounded-xl px-1.5', compact ? 'py-0.5' : 'py-1 hover:bg-sunken')}>
           <RoundCheck checked={item.done} label={item.text} onChange={() => onChange(items.map((i) => (i.id === item.id ? { ...i, done: !i.done } : i)))} size={18} />
           <span className={cn('min-w-0 flex-1 truncate text-[13.5px]', item.done && 'text-subtle line-through')}>{item.text}</span>
-          <button type="button" onClick={() => onChange(items.filter((i) => i.id !== item.id))} className="grid size-6 place-items-center rounded-lg text-subtle opacity-0 group-hover:opacity-100 hover:text-fg focus:opacity-100" aria-label={`${item.text} weghalen`}>
+          <button type="button" onClick={() => onChange(items.filter((i) => i.id !== item.id))} className="grid size-6 place-items-center rounded-lg text-subtle opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 hover:text-fg focus:opacity-100" aria-label={`${item.text} weghalen`}>
             <X className="size-3.5" />
           </button>
         </div>

@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Archive, Download, Trash2 } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { newDbSchema, type CreatedDb, type DbServer } from '@rawendos/shared';
+import { ask } from '@/components/ui/Ask';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Field } from '@/components/ui/Field';
@@ -127,7 +128,7 @@ export function BackupsDialog({ open, onOpenChange, target }: { open: boolean; o
                   </p>
                 </div>
                 <Button size="icon" variant="ghost" aria-label={`Backup van ${shortName(b.database)} downloaden`} icon={<Download className="size-4" />} onClick={() => location.assign(`/api/databases/backups/${encodeURIComponent(b.id)}`)} />
-                <Button size="icon" variant="ghost" aria-label={`Backup van ${shortName(b.database)} wissen`} icon={<Trash2 className="size-4" />} onClick={() => window.confirm('Deze backup definitief wissen?') && removeBackup.mutate(b.id)} />
+                <Button size="icon" variant="ghost" aria-label={`Backup van ${shortName(b.database)} wissen`} icon={<Trash2 className="size-4" />} onClick={async () => (await ask({ title: 'Deze backup wissen?', text: 'Dit kan je niet ongedaan maken.', action: 'Wissen' })) && removeBackup.mutate(b.id)} />
               </li>
             ))}
           </ul>

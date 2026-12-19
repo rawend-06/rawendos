@@ -1,6 +1,7 @@
 import { Copy, Download, Link2, Plus, RefreshCw, Rss, Trash2, Upload } from 'lucide-react';
 import { useRef, useState, type FormEvent } from 'react';
 import type { Calendar, ColorName } from '@rawendos/shared';
+import { ask } from '@/components/ui/Ask';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { inputClass } from '@/components/ui/Field';
@@ -12,6 +13,7 @@ import { relativeTime } from '@/lib/format';
 import { colorVar, dotClass } from '@/features/personal/colors';
 import { useCalendarActions } from '@/features/personal/queries';
 import { ColorPicker, Label, Switch } from '@/features/personal/ui';
+import { copyText } from '@/features/network/parts';
 
 type Tab = 'list' | 'new' | 'subscribe';
 
@@ -147,8 +149,11 @@ function CalendarDetail({ calendar: c, onBack, canDelete }: { calendar: Calendar
   const fail = (err: unknown) => toast.error(errorMessage(err));
 
   const remove = async () => {
-    const question = c.kind === 'local' ? `"${c.name}" verwijderen? Alle afspraken in deze agenda verdwijnen.` : `Abonnement "${c.name}" stoppen? De bron zelf blijft bestaan.`;
-    if (!window.confirm(question)) return;
+    const question =
+      c.kind === 'local'
+        ? { title: `Agenda "${c.name}" verwijderen?`, text: 'Alle afspraken in deze agenda verdwijnen.' }
+        : { title: `Abonnement "${c.name}" stoppen?`, text: 'De bron zelf blijft bestaan.', action: 'Stoppen' };
+    if (!(await ask(question))) return;
     try {
       await actions.remove.mutateAsync(c.id);
       toast.success('Verwijderd.');
@@ -215,7 +220,7 @@ function CalendarDetail({ calendar: c, onBack, canDelete }: { calendar: Calendar
                 <p className="text-[12.5px] text-muted">{c.shareMode === 'busy' ? 'Wie deze link heeft, ziet alleen wanneer je bezet bent, zonder titels of plaatsen.' : 'Wie deze link heeft, ziet al je afspraken in deze agenda.'} Plak hem in Google Agenda, Outlook of op een iPhone (Agenda › Abonnement).</p>
                 <div className="flex gap-2">
                   <input readOnly value={shareUrl} aria-label="Deellink" onFocus={(e) => e.target.select()} className={cn(inputClass, 'text-[12.5px]')} />
-                  <Button size="icon" variant="secondary" aria-label="Link kopiëren" icon={<Copy className="size-4" />} onClick={() => navigator.clipboard.writeText(shareUrl).then(() => toast.success('Link gekopieerd.'))} />
+                  <Button size="icon" variant="secondary" aria-label="Link kopiëren" icon={<Copy className="size-4" />} onClick={() => void copyText(shareUrl, 'Link gekopieerd.')} />
                 </div>
                 <button className="text-[12.5px] font-medium text-accent" onClick={() => actions.renew.mutate(c.id, { onSuccess: () => toast.success('Nieuwe link gemaakt. De oude werkt niet meer.'), onError: fail })}>
                   Nieuwe link maken (oude stopt)

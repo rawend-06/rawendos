@@ -1,6 +1,7 @@
 import { LoaderCircle, Save } from 'lucide-react';
 import { lazy, Suspense, useEffect, useState, type FormEvent } from 'react';
 import type { FileContent, FileEntry } from '@rawendos/shared';
+import { ask } from '@/components/ui/Ask';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Field } from '@/components/ui/Field';
@@ -196,8 +197,8 @@ export function FileViewer({ entry, onClose }: { entry: FileEntry | null; onClos
     );
   };
 
-  const close = () => {
-    if (dirty && !window.confirm('Je wijzigingen zijn niet opgeslagen. Toch sluiten?')) return;
+  const close = async () => {
+    if (dirty && !(await ask({ title: 'Sluiten zonder op te slaan?', text: 'Je wijzigingen in dit bestand gaan verloren.', action: 'Toch sluiten' }))) return;
     onClose();
   };
 

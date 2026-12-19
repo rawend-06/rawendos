@@ -6,6 +6,7 @@ import { Deck } from '@/components/layout/Deck';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge } from '@/components/ui/Badge';
+import { ask } from '@/components/ui/Ask';
 import { Button } from '@/components/ui/Button';
 import { Card, CardHeader } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
@@ -262,8 +263,8 @@ function useFileMenu(f: SharedFile, onGone?: () => void) {
     canPrint: canPrint(f.name) || extensionOf(f.name) === 'heic',
     toggle: () => (live ? update.mutate({ id: f.id, stopped: true }, { onSuccess: () => toast.info('De link werkt niet meer.') }) : update.mutate({ id: f.id, expires: '7d' }, { onSuccess: () => toast.success('De link werkt weer, 7 dagen lang.') })),
     renew: () => renew.mutate(f.id, { onSuccess: () => toast.success('Er is een nieuwe link. De oude werkt niet meer.') }),
-    remove: () => {
-      if (window.confirm(`${f.name} wissen? Het bestand en de link zijn dan weg.`)) remove.mutate(f.id, { onSuccess: onGone });
+    remove: async () => {
+      if (await ask({ title: `${f.name} wissen?`, text: 'Het bestand en de link zijn dan weg.', action: 'Wissen' })) remove.mutate(f.id, { onSuccess: onGone });
     },
   };
 }
@@ -436,7 +437,7 @@ function ClipboardCard() {
         description="Op al je toestellen hetzelfde"
         action={
           !!data?.length && (
-            <Button size="sm" variant="ghost" onClick={() => window.confirm('Het hele gedeelde klembord wissen?') && clear.mutate()}>
+            <Button size="sm" variant="ghost" onClick={async () => (await ask({ title: 'Het hele gedeelde klembord wissen?', action: 'Wissen' })) && clear.mutate()}>
               Alles wissen
             </Button>
           )

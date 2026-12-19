@@ -122,9 +122,9 @@ export function ServerWidget() {
           </div>
         }
       />
-      <div className="grid min-h-0 flex-1 gap-3 overflow-hidden px-4 pt-3 pb-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:px-5">
-        {/* de kern: zo groot als de hoogte toelaat */}
-        <div className="mx-auto hidden aspect-square h-full max-h-[300px] min-h-0 sm:block">
+      <div className="@container grid min-h-0 flex-1 gap-3 overflow-hidden px-4 pt-3 pb-4 sm:grid-cols-[auto_minmax(0,1fr)] sm:px-5">
+        {/* de kern: zo groot als de hoogte toelaat, maar met genoeg breedte voor de namen bij de meters */}
+        <div className="mx-auto hidden aspect-square h-full max-h-[min(300px,34cqw)] min-h-0 self-center sm:block">
           <OrbitScene
             nodes={orbit}
             center={
@@ -137,10 +137,10 @@ export function ServerWidget() {
           />
         </div>
 
-        <div className="grid min-h-0 grid-cols-1 grid-rows-4 gap-2 sm:grid-cols-2 sm:grid-rows-2 sm:gap-2.5">
+        <div className="grid min-h-0 grid-cols-2 grid-rows-2 gap-2 sm:gap-2.5">
           {meters.map((m) => (
-            <div key={m.key} className={cn('flex min-h-0 flex-col overflow-hidden glass-tile rounded-[18px] p-3', toneClass[m.tone])}>
-              <div className="flex items-center gap-2.5">
+            <div key={m.key} className={cn('flex min-h-0 flex-col overflow-hidden glass-tile rounded-xl p-3 max-sm:p-2.5', toneClass[m.tone])}>
+              <div className="flex items-center gap-2.5 max-sm:gap-2">
                 <RingMeter
                   value={m.value}
                   level={m.level}
@@ -153,7 +153,8 @@ export function ServerWidget() {
                 <div className="min-w-0">
                   <p className="truncate text-[12.5px] font-semibold text-fg">{m.label}</p>
                   <p className={cn('truncate text-[11.5px]', m.level === 'ok' ? 'text-subtle' : m.level === 'warning' ? 'text-warning' : 'text-danger')}>
-                    {snapshot ? levelLabel[m.level] : '–'} · <span className="tabular">{m.sub}</span>
+                    <span className={cn(m.level === 'ok' && 'max-sm:hidden')}>{snapshot ? levelLabel[m.level] : '–'} · </span>
+                    <span className="tabular">{m.sub}</span>
                   </p>
                 </div>
               </div>

@@ -60,7 +60,7 @@ export function NotificationList({ items, compact }: { items: AppNotification[];
               <button
                 type="button"
                 onClick={() => remove.mutate(n.id)}
-                className="grid size-8 shrink-0 place-items-center rounded-lg text-subtle opacity-100 transition-[opacity,color,background-color] hover:bg-sunken hover:text-fg sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                className="grid size-8 shrink-0 place-items-center rounded-lg text-subtle opacity-100 transition-[opacity,color,background-color] hover:bg-sunken hover:text-fg sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100 pointer-coarse:opacity-100"
                 aria-label={`Melding "${n.title}" wissen`}
               >
                 <X className="size-4" />

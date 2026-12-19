@@ -1,6 +1,5 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/cn';
-import { followPointer } from '@/lib/follow-pointer';
 import { Tile, type Tone } from './Tile';
 
 /** Kaart in het inhoudspaneel. Past zich aan de beschikbare hoogte aan. */
@@ -8,15 +7,11 @@ export function Card({ className, children, ...rest }: HTMLAttributes<HTMLDivEle
   return (
     <div
       className={cn(
-        'glass card group/card relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[22px]',
+        'glass card group/card relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl',
         className,
       )}
-      onPointerMove={followPointer}
       {...rest}
     >
-      <span className="card-light" aria-hidden />
-      {/* lichtlijn op de bovenrand van het glas */}
-      <span className="pointer-events-none absolute inset-x-8 top-0 h-px bg-[linear-gradient(90deg,transparent,rgb(255_255_255/0.9),transparent)] opacity-70 transition-opacity duration-300 group-hover/card:opacity-100" aria-hidden />
       {children}
     </div>
   );
@@ -39,9 +34,10 @@ export function CardHeader({
   className?: string;
 }) {
   return (
-    <div className={cn('flex shrink-0 items-center gap-3 px-4 pt-4 sm:px-5', className)}>
+    <div className={cn('@container flex shrink-0 items-center gap-3 px-4 pt-4 sm:px-5', className)}>
       {icon && (
-        <Tile tone={tone} size={32} soft className="card-icon">
+        // In een smalle kaart is de titel belangrijker dan het icoon.
+        <Tile tone={tone} size={32} soft className="@max-[15rem]:hidden">
           {icon}
         </Tile>
       )}

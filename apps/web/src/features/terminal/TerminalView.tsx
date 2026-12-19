@@ -4,11 +4,16 @@ import { Terminal } from '@xterm/xterm';
 import '@xterm/xterm/css/xterm.css';
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
 import type { TerminalServerMessage } from '@rawendos/shared';
+import { toast } from '@/components/ui/Toaster';
+import { isMac } from '@/lib/format';
 
 export interface TerminalHandle {
   send: (data: string) => void;
   copy: () => Promise<boolean>;
+  /** Plakt het klembord. Geeft een fout als de browser dat niet laat lezen. */
   paste: () => Promise<void>;
+  /** Plakt deze tekst (uit het plakvenster). */
+  pasteText: (text: string) => void;
   focus: () => void;
 }
 
@@ -75,6 +80,10 @@ const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalView({ s
       if (text) term.current?.paste(text);
       term.current?.focus();
     },
+    pasteText: (text) => {
+      if (text) term.current?.paste(text);
+      term.current?.focus();
+    },
     focus: () => term.current?.focus(),
   }));
 
@@ -91,6 +100,31 @@ const TerminalView = forwardRef<TerminalHandle, Props>(function TerminalView({ s
     const f = new FitAddon();
     t.loadAddon(f);
     t.loadAddon(new WebLinksAddon());
+    // Ctrl+V stuurt anders het teken ^V naar de shell in plaats van te plakken. Met `false` blijft
+    // xterm eraf en plakt de browser zelf, ook op het lokale http-adres. (Op een Mac is het Cmd+V.)
+    t.attachCustomKeyEventHandler((e) => {
+      if (isMac() || !e.ctrlKey || e.altKey || e.metaKey) return true;
+      const key = e.key.toLowerCase();
+      if (key === 'v') return false;
+      // Ctrl+C kopieert als er tekst geselecteerd is; anders stopt het gewoon het commando.
+      if (key === 'c' && (e.shiftKey || t.hasSelection())) {
+        if (e.type === 'keydown') {
+          e.preventDefault();
+          const text = t.getSelection();
+          if (text) {
+            void navigator.clipboard.writeText(text).then(
+              () => {
+                t.clearSelection();
+                t.focus();
+              },
+              () => toast.error('Kopiëren mag niet in deze browser.'),
+            );
+          }
+        }
+        return false;
+      }
+      return true;
+    });
     t.open(host.current!);
     term.current = t;
     fit.current = f;

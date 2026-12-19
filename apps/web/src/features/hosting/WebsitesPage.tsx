@@ -102,7 +102,7 @@ function EmptyState({ onCreate }: { onCreate: () => void }) {
     <Card className="flex-1">
       <CardBody className="grid place-items-center text-center">
         <div className="max-w-md">
-          <span className="mx-auto grid size-16 place-items-center rounded-3xl bg-brand text-white shadow-[0_16px_40px_-16px_var(--accent)]">
+          <span className="mx-auto grid size-16 place-items-center rounded-3xl bg-brand text-white">
             <Globe className="size-7" />
           </span>
           <h2 className="mt-5 text-[19px] font-semibold tracking-[-0.02em]">Nog geen websites</h2>

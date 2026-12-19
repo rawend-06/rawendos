@@ -31,6 +31,7 @@ import { Deck } from '@/components/layout/Deck';
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge } from '@/components/ui/Badge';
+import { ask } from '@/components/ui/Ask';
 import { Button } from '@/components/ui/Button';
 import { Card, CardBody, CardHeader } from '@/components/ui/Card';
 import { inputClass } from '@/components/ui/Field';
@@ -174,7 +175,7 @@ function Places({
                 </button>
                 <button
                   onClick={() => onUnfavorite(f)}
-                  className="absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded-lg text-subtle opacity-0 group-hover:opacity-100 hover:bg-sunken hover:text-fg focus:opacity-100 [div:hover>&]:opacity-100"
+                  className="absolute top-1/2 right-1.5 grid size-6 -translate-y-1/2 place-items-center rounded-lg text-subtle opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 hover:bg-sunken hover:text-fg focus:opacity-100 [div:hover>&]:opacity-100"
                   aria-label={`${f} uit favorieten halen`}
                 >
                   <X className="size-3.5" />
@@ -470,7 +471,7 @@ function TrashCard() {
   const items = trash.data ?? [];
 
   const purge = async (id?: string) => {
-    if (!window.confirm(id ? 'Dit item definitief verwijderen? Dit kan niet ongedaan gemaakt worden.' : `Alle ${items.length} items definitief verwijderen? Dit kan niet ongedaan gemaakt worden.`)) return;
+    if (!(await ask({ title: id ? 'Dit item definitief verwijderen?' : `Alle ${items.length} items definitief verwijderen?`, text: 'Dit kan je niet ongedaan maken.' }))) return;
     try {
       await withConfirm(() => (id ? actions.purge.mutateAsync(id) : actions.empty.mutateAsync()), 'Definitief verwijderen vraagt een bevestiging.');
       toast.success(id ? 'Definitief verwijderd.' : 'Prullenbak leeggemaakt.');

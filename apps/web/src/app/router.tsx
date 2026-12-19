@@ -6,16 +6,8 @@ import { ApiError, errorMessage } from '@/lib/api';
 import { Button } from '@/components/ui/Button';
 import { authStatusQuery } from '@/features/auth/queries';
 import { LoginPage } from '@/features/auth/LoginPage';
-import { SetupPage } from '@/features/auth/SetupPage';
 import { DashboardPage } from '@/features/dashboard/DashboardPage';
-import { FilesPage } from '@/features/files/FilesPage';
-import { ContainersPage } from '@/features/hosting/ContainersPage';
-import { WebsitesPage } from '@/features/hosting/WebsitesPage';
 import { ComingSoonPage } from '@/features/placeholder/ComingSoonPage';
-import { NotificationsPage } from '@/features/notifications/NotificationsPage';
-import { ServerPage } from '@/features/server/ServerPage';
-import { SettingsPage } from '@/features/settings/SettingsPage';
-import { TerminalPage } from '@/features/terminal/TerminalPage';
 import { agendaViews, type AgendaView } from '@rawendos/shared';
 import { navItems, type NavItem } from './nav';
 import { settingsTabs, type SettingsTab } from '@/features/settings/tabs';
@@ -37,7 +29,7 @@ const setupRoute = createRoute({
     const status = await context.queryClient.ensureQueryData(authStatusQuery);
     if (!status.setupRequired) throw redirect({ to: status.user ? '/' : '/login' });
   },
-  component: SetupPage,
+  component: lazyRouteComponent(() => import('@/features/auth/SetupPage'), 'SetupPage'),
 });
 
 const loginRoute = createRoute({
@@ -79,17 +71,18 @@ const guard = (item: NavItem | undefined) => async ({ context }: { context: Rout
 };
 const navItem = (id: string) => navItems.find((n) => n.id === id);
 
+// Alleen het overzicht zit in de startbundel; elke andere pagina wordt pas geladen als je ze opent.
 const dashboardRoute = createRoute({ getParentRoute: () => appRoute, path: '/', component: DashboardPage });
-const settingsRoute = createRoute({ getParentRoute: () => appRoute, path: '/instellingen', validateSearch: (s: Record<string, unknown>): { tab?: SettingsTab } => ({ tab: settingsTabs.some((t) => t.id === s.tab) ? (s.tab as SettingsTab) : undefined }), component: SettingsPage });
-const serverRoute = createRoute({ getParentRoute: () => appRoute, path: '/server', beforeLoad: guard(navItem('server')), component: ServerPage });
-const notificationsRoute = createRoute({ getParentRoute: () => appRoute, path: '/meldingen', component: NotificationsPage });
-const websitesRoute = createRoute({ getParentRoute: () => appRoute, path: '/websites', beforeLoad: guard(navItem('websites')), component: WebsitesPage });
-const containersRoute = createRoute({ getParentRoute: () => appRoute, path: '/containers', beforeLoad: guard(navItem('containers')), component: ContainersPage });
+const settingsRoute = createRoute({ getParentRoute: () => appRoute, path: '/instellingen', validateSearch: (s: Record<string, unknown>): { tab?: SettingsTab } => ({ tab: settingsTabs.some((t) => t.id === s.tab) ? (s.tab as SettingsTab) : undefined }), component: lazyRouteComponent(() => import('@/features/settings/SettingsPage'), 'SettingsPage') });
+const serverRoute = createRoute({ getParentRoute: () => appRoute, path: '/server', beforeLoad: guard(navItem('server')), component: lazyRouteComponent(() => import('@/features/server/ServerPage'), 'ServerPage') });
+const notificationsRoute = createRoute({ getParentRoute: () => appRoute, path: '/meldingen', component: lazyRouteComponent(() => import('@/features/notifications/NotificationsPage'), 'NotificationsPage') });
+const websitesRoute = createRoute({ getParentRoute: () => appRoute, path: '/websites', beforeLoad: guard(navItem('websites')), component: lazyRouteComponent(() => import('@/features/hosting/WebsitesPage'), 'WebsitesPage') });
+const containersRoute = createRoute({ getParentRoute: () => appRoute, path: '/containers', beforeLoad: guard(navItem('containers')), component: lazyRouteComponent(() => import('@/features/hosting/ContainersPage'), 'ContainersPage') });
 
-const filesRoute = createRoute({ getParentRoute: () => appRoute, path: '/bestanden', beforeLoad: guard(navItem('files')), component: FilesPage });
-const terminalRoute = createRoute({ getParentRoute: () => appRoute, path: '/terminal', beforeLoad: guard(navItem('terminal')), component: TerminalPage });
+const filesRoute = createRoute({ getParentRoute: () => appRoute, path: '/bestanden', beforeLoad: guard(navItem('files')), component: lazyRouteComponent(() => import('@/features/files/FilesPage'), 'FilesPage') });
+const terminalRoute = createRoute({ getParentRoute: () => appRoute, path: '/terminal', beforeLoad: guard(navItem('terminal')), component: lazyRouteComponent(() => import('@/features/terminal/TerminalPage'), 'TerminalPage') });
 
-// Fase 4: persoonlijke hub; elke pagina wordt pas geladen als je ze opent.
+// Fase 4: persoonlijke hub.
 const AgendaPage = lazyRouteComponent(() => import('@/features/agenda/AgendaPage'), 'AgendaPage');
 const TomorrowPage = lazyRouteComponent(() => import('@/features/tomorrow/TomorrowPage'), 'TomorrowPage');
 const TasksPage = lazyRouteComponent(() => import('@/features/tasks/TasksPage'), 'TasksPage');

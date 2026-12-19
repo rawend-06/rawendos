@@ -20,6 +20,7 @@ import type {
   UpdateDeviceInput,
   WatchedDomain,
 } from '@rawendos/shared';
+import { ask } from '@/components/ui/Ask';
 import { toast } from '@/components/ui/Toaster';
 import { isCancelled, withConfirm } from '@/features/admin/confirm';
 import { api, ApiError, errorMessage } from '@/lib/api';
@@ -122,9 +123,9 @@ export function useFirewallChange() {
   return async (call: (force: boolean) => Promise<FirewallStatus>, done: string): Promise<boolean> => {
     const reason = 'Je past de firewall van je server aan.';
     try {
-      const status = await withConfirm(() => call(false), reason).catch((e: unknown) => {
+      const status = await withConfirm(() => call(false), reason).catch(async (e: unknown) => {
         if (!(e instanceof ApiError) || e.code !== 'lockout') throw e;
-        if (!window.confirm(`${e.message}\n\nToch doorgaan?`)) throw new ApiError(0, 'cancelled', 'Geannuleerd.');
+        if (!(await ask({ title: 'Toch doorgaan?', text: e.message, action: 'Doorgaan' }))) throw new ApiError(0, 'cancelled', 'Geannuleerd.');
         return withConfirm(() => call(true), reason);
       });
       qc.setQueryData(['firewall', 'status'], status);

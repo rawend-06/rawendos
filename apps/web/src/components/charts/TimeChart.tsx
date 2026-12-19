@@ -102,7 +102,7 @@ export function TimeChart<P extends { t: number }>({ points, series, format, for
   const last = points[points.length - 1];
 
   return (
-    <div ref={ref} className={fixedHeight ? 'relative w-full' : 'relative h-full min-h-[90px] w-full'} style={fixedHeight ? { height: fixedHeight } : undefined}>
+    <div ref={ref} className={fixedHeight ? 'relative w-full' : 'relative h-full min-h-[90px] w-full max-lg:h-[180px]'} style={fixedHeight ? { height: fixedHeight } : undefined}>
       {series.length > 1 && (
         <div className="absolute top-0 right-0 flex gap-3 text-[11.5px] text-muted" aria-hidden>
           {series.map((s) => (

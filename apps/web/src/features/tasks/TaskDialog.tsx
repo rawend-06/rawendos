@@ -85,7 +85,7 @@ export function TaskDialog({ task, subtasks, lists, onClose }: { task: Task | nu
                 <div key={s.id} className="group flex items-center gap-2.5 rounded-lg px-1.5 py-1">
                   <RoundCheck checked={!!s.doneAt} onChange={() => actions.update.mutate({ id: s.id, patch: { done: !s.doneAt } })} label={s.title} size={18} />
                   <span className={cn('min-w-0 flex-1 truncate text-[13.5px]', s.doneAt && 'text-subtle line-through')}>{s.title}</span>
-                  <button onClick={() => actions.remove.mutate(s.id)} className="text-subtle opacity-0 group-hover:opacity-100 hover:text-danger focus:opacity-100" aria-label={`${s.title} verwijderen`}>
+                  <button onClick={() => actions.remove.mutate(s.id)} className="text-subtle opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 hover:text-danger focus:opacity-100" aria-label={`${s.title} verwijderen`}>
                     <Trash2 className="size-3.5" />
                   </button>
                 </div>

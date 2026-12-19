@@ -4,10 +4,10 @@ import type { Job, LogLine, SiteStatus, SiteUptime } from '@rawendos/shared';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { inputClass } from '@/components/ui/Field';
-import { toast } from '@/components/ui/Toaster';
 import { cn } from '@/lib/cn';
 import { clockTime, shortDateTime } from '@/lib/format';
 import { useLiveLogs } from './queries';
+import { copyText } from '@/features/network/parts';
 
 // ---------------------------------------------------------------- status
 
@@ -118,10 +118,7 @@ export function LogViewer({ url, className, empty = 'Nog geen logregels.' }: { u
     if (follow) box.current?.scrollTo({ top: box.current.scrollHeight });
   }, [shown.length, follow]);
 
-  const copy = async () => {
-    await navigator.clipboard.writeText(shown.map((l) => `${l.t ? new Date(l.t).toISOString() : ''} ${l.text}`.trim()).join('\n'));
-    toast.success(`${shown.length} regels gekopieerd.`);
-  };
+  const copy = () => void copyText(shown.map((l) => `${l.t ? new Date(l.t).toISOString() : ''} ${l.text}`.trim()).join('\n'), `${shown.length} regels gekopieerd.`);
 
   return (
     <div className={cn('flex min-h-0 flex-col gap-2', className)}>

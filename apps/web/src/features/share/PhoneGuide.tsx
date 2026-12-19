@@ -1,5 +1,6 @@
 import { Copy, KeyRound, Trash2 } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { ask } from '@/components/ui/Ask';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { Segmented } from '@/components/ui/Segmented';
@@ -129,7 +130,7 @@ function IphoneSteps({ open }: { open: boolean }) {
                 <span className="min-w-0 flex-1 truncate">
                   <span className="font-medium">{k.name}</span> <span className="text-subtle">· {k.lastUsedAt ? `gebruikt ${relativeTime(k.lastUsedAt)}` : `gemaakt ${relativeTime(k.createdAt)}, nog niet gebruikt`}</span>
                 </span>
-                <Button size="icon" variant="ghost" aria-label={`Sleutel ${k.name} wissen`} icon={<Trash2 className="size-4" />} onClick={() => window.confirm('Deze sleutel wissen? De opdracht op die iPhone werkt dan niet meer.') && remove.mutate(k.id)} />
+                <Button size="icon" variant="ghost" aria-label={`Sleutel ${k.name} wissen`} icon={<Trash2 className="size-4" />} onClick={async () => (await ask({ title: 'Deze sleutel wissen?', text: 'De opdracht op die iPhone werkt dan niet meer.', action: 'Wissen' })) && remove.mutate(k.id)} />
               </li>
             ))}
           </ul>

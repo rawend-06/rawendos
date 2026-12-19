@@ -70,7 +70,7 @@ export function useFileDrop(onFiles: (files: File[]) => void) {
 }
 
 export const DropHint = ({ show, children }: { show: boolean; children: ReactNode }) => (
-  <div className={cn('pointer-events-none absolute inset-2 z-10 grid place-items-center rounded-[18px] border-2 border-dashed border-accent bg-accent-soft backdrop-blur-sm transition-opacity', show ? 'opacity-100' : 'opacity-0')} aria-hidden>
+  <div className={cn('pointer-events-none absolute inset-2 z-10 grid place-items-center rounded-[18px] border-2 border-dashed border-accent bg-[color-mix(in_oklab,var(--accent)_16%,var(--surface-solid))] transition-opacity', show ? 'opacity-100' : 'opacity-0')} aria-hidden>
     <p className="flex items-center gap-2 text-[15px] font-semibold text-accent">
       <Upload className="size-5" /> {children}
     </p>

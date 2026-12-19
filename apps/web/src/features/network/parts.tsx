@@ -16,9 +16,9 @@ export const toInput = (n: number | null | undefined) => (n === null || n === un
 export const mbit = (v: number) => (v >= 1000 ? `${decimal(v / 1000, 1)} Gbit/s` : `${decimal(v, v >= 100 ? 0 : 1)} Mbit/s`);
 export const ms = (v: number | null | undefined) => (v === null || v === undefined ? '–' : `${decimal(v, v >= 10 ? 0 : 1)} ms`);
 
-export const copyText = (text: string) =>
+export const copyText = (text: string, done = 'Gekopieerd.') =>
   navigator.clipboard.writeText(text).then(
-    () => toast.success('Gekopieerd.'),
+    () => toast.success(done),
     () => toast.error('Kopiëren lukt niet in deze browser.'),
   );
 

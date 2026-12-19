@@ -48,7 +48,7 @@ export function LogoMark({ size = 32, className }: { size?: number; className?: 
 export function Logo({ size = 32, className }: { size?: number; className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className ?? ''}`}>
-      <LogoMark size={size} className="shrink-0 drop-shadow-[0_4px_14px_rgba(59,91,245,0.45)]" />
+      <LogoMark size={size} className="shrink-0" />
       <span className="text-[1.05rem] font-semibold tracking-[-0.02em] text-fg">
         Rawend<span className="text-gradient font-bold">OS</span>
       </span>

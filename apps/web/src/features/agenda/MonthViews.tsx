@@ -166,7 +166,7 @@ export function ListView({ from, events, holidays, colorOf, onOpen }: { from: Lo
     <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1 [scrollbar-width:thin]">
       {days.map((d) => (
         <section key={d}>
-          <h3 className="sticky top-0 z-[1] mb-1.5 flex items-baseline gap-2 bg-[color-mix(in_oklab,var(--surface-solid)_80%,transparent)] py-1 text-[13px] font-semibold backdrop-blur">
+          <h3 className="sticky top-0 z-[1] mb-1.5 flex items-baseline gap-2 bg-surface-solid py-1 text-[13px] font-semibold">
             {relativeDay(d)}
             <span className="font-normal text-subtle">{d.split('-').reverse().join('/')}</span>
             {holidays

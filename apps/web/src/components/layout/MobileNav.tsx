@@ -19,7 +19,7 @@ export function MobileNav() {
   return (
     <>
       <nav
-        className="glass-strong grid h-[60px] shrink-0 grid-cols-5 rounded-[22px] px-1 text-fg lg:hidden"
+        className="-mx-2.5 -mt-2 grid shrink-0 auto-rows-[58px] grid-cols-5 border-t border-[var(--glass-border)] bg-surface-solid px-2 pb-[env(safe-area-inset-bottom)] text-fg sm:-mx-3 sm:-mt-3 lg:hidden"
         aria-label="Hoofdmenu"
       >
         {primary.map((item) => (
@@ -94,7 +94,7 @@ function ActiveBlob() {
   return (
     <motion.span
       layoutId="mobile-active"
-      className="bg-brand absolute inset-x-1 inset-y-1.5 rounded-[16px] shadow-[0_8px_20px_-10px_var(--accent)]"
+      className="bg-brand absolute inset-x-1 inset-y-1.5 rounded-[14px]"
       transition={{ type: 'spring', stiffness: 500, damping: 38 }}
     />
   );

@@ -31,7 +31,7 @@ export function Dialog({ open, onOpenChange, title, description, children, class
           <RadixDialog.Portal forceMount>
             <RadixDialog.Overlay asChild forceMount>
               <motion.div
-                className="fixed inset-0 z-50 bg-[rgb(4_7_15/0.45)] backdrop-blur-[3px]"
+                className="fixed inset-0 z-50 bg-[rgb(6_4_16/0.62)]"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -43,10 +43,11 @@ export function Dialog({ open, onOpenChange, title, description, children, class
                 className={cn(
                   'glass-strong fixed z-50 flex flex-col overflow-hidden outline-none',
                   mobile
-                    ? 'inset-x-0 bottom-[var(--keyboard,0px)] max-h-[calc(92dvh-var(--keyboard,0px))] rounded-t-[28px] border-x-0 border-b-0 safe-bottom'
+                    ? 'inset-x-0 bottom-[var(--keyboard,0px)] max-h-[calc(92dvh-var(--keyboard,0px))] rounded-t-[20px] border-x-0 border-b-0 safe-bottom'
                     : cn(
-                        'left-1/2 w-[min(92vw,30rem)] -translate-x-1/2 rounded-3xl',
-                        position === 'top' ? 'top-[12vh] max-h-[70vh]' : 'top-1/2 max-h-[85vh] -translate-y-1/2',
+                        // Centreren met marges: met translate(-50%) staat het venster op halve pixels en wordt de tekst wazig.
+                        'inset-x-0 mx-auto w-[min(92vw,30rem)] rounded-[20px]',
+                        position === 'top' ? 'top-[12vh] max-h-[70vh]' : 'inset-y-0 my-auto h-fit max-h-[85vh]',
                       ),
                   className,
                 )}

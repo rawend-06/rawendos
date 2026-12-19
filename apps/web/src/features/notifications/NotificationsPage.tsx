@@ -65,7 +65,7 @@ export function NotificationsPage() {
         </Link>
       </div>
 
-      <Card className="flex-1">
+      <Card className="flex-1 max-lg:flex-none">
         <CardBody className="pt-4">
           {isLoading ? <div className="h-24 animate-pulse rounded-2xl bg-sunken" /> : <NotificationList items={items} />}
         </CardBody>

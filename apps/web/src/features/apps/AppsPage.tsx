@@ -64,7 +64,7 @@ export function AppsPage() {
           )
         }
       />
-      <Card className="flex-1">
+      <Card className="flex-1 max-lg:flex-none">
         <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pt-4 sm:px-5">
           <div className="relative min-w-40 flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-subtle" />
@@ -125,7 +125,7 @@ function AppTile({ def, status, host, onOpen }: { def: AppDef; status: AppStatus
   const url = appUrl(def, status, host);
   const present = !!status && status.state !== 'none';
   return (
-    <li className="glass-tile relative flex min-h-[132px] flex-col rounded-[20px] p-3.5 transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_-18px_var(--accent)]">
+    <li className="glass-tile relative flex min-h-[132px] flex-col rounded-2xl p-3.5 transition-colors hover:border-accent/50">
       <div className="flex items-start gap-3">
         <Tile size={40} soft={!present}>
           <Icon />

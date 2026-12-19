@@ -28,7 +28,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
     <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
       <section className="relative hidden overflow-hidden lg:flex lg:flex-col lg:justify-between lg:p-12">
         <Logo size={40} />
-        <div className="relative mx-auto w-full max-w-[480px]">
+        <div className="relative mx-auto w-full max-w-[min(480px,48dvh)]">
           <OrbitScene nodes={decorativeNodes} center={<LogoMark size={76} />} />
         </div>
         <div className="max-w-lg">

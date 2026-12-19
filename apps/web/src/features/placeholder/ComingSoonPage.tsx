@@ -12,9 +12,6 @@ export function ComingSoonPage({ item }: { item: NavItem }) {
     <>
       <PageHeader title={item.label} description={item.description} actions={<Badge tone="accent">Komt in fase {item.phase}</Badge>} />
       <Card className="flex-1 justify-center overflow-y-auto p-5 sm:p-10">
-        {/* gekleurde gloed in de kleur van het onderdeel */}
-        <div className="pointer-events-none absolute -top-32 -right-24 size-96 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--accent)_28%,transparent),transparent_70%)] blur-2xl" />
-        <div className="pointer-events-none absolute -bottom-40 -left-20 size-80 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--accent-2)_20%,transparent),transparent_70%)] blur-2xl" />
         <div className="relative flex flex-col gap-8 sm:flex-row sm:items-center">
           <motion.div
             initial={{ scale: 0.85, rotate: -8, opacity: 0 }}

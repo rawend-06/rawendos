@@ -193,8 +193,10 @@ export async function buildApp(overrides: Partial<Config> = {}, testing: { pushS
     await app.register(fastifyStatic, {
       root: config.webDist,
       wildcard: false,
+      // Stuurt de .br- of .gz-versie uit scripts/compress-web.mjs als de browser die aankan.
+      preCompressed: true,
       setHeaders(res, filePath) {
-        const name = path.basename(filePath);
+        const name = path.basename(filePath).replace(/\.(br|gz)$/, '');
         if (filePath.includes(`${path.sep}assets${path.sep}`)) {
           res.header('Cache-Control', 'public, max-age=31536000, immutable');
         } else if (name === 'sw.js' || name.endsWith('.html') || name.endsWith('.webmanifest')) {

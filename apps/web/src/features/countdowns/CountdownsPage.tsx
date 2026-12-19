@@ -36,7 +36,7 @@ export function CountdownTile({ c, onClick, small }: { c: Countdown; onClick?: (
     <button
       onClick={onClick}
       style={{ ...colorVar(c.color), background: `linear-gradient(140deg, color-mix(in oklab, ${colorHex[c.color]} 26%, var(--surface-solid)), color-mix(in oklab, ${colorHex[c.color]} 8%, var(--surface-solid)))` }}
-      className={cn('flex w-full flex-col rounded-2xl border border-[color-mix(in_oklab,var(--c)_30%,transparent)] text-left transition-transform hover:-translate-y-0.5', small ? 'gap-0.5 p-3' : 'gap-1 p-4', t.past && 'opacity-60')}
+      className={cn('flex w-full flex-col rounded-2xl border border-[color-mix(in_oklab,var(--c)_30%,transparent)] text-left transition-colors', small ? 'gap-0.5 p-3' : 'gap-1 p-4', t.past && 'opacity-60')}
     >
       <span className="flex items-center gap-2">
         {c.emoji && <span className={small ? 'text-[18px]' : 'text-[22px]'}>{c.emoji}</span>}
@@ -159,7 +159,7 @@ export function CountdownsPage() {
           </Button>
         }
       />
-      <Card className="min-h-0 flex-1">
+      <Card className="min-h-0 flex-1 max-lg:flex-none">
         <CardBody className="pt-4">
           {isLoading ? null : data.length === 0 ? (
             <EmptyState icon={<Hourglass />} title="Nog niets om naar af te tellen">

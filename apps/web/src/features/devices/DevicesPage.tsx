@@ -4,6 +4,7 @@ import { createDeviceSchema, deviceKinds, deviceTitle, type Device, type DeviceK
 import { PageHeader } from '@/components/layout/PageHeader';
 import { ActionMenu } from '@/components/ui/ActionMenu';
 import { Badge } from '@/components/ui/Badge';
+import { ask } from '@/components/ui/Ask';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Dialog } from '@/components/ui/Dialog';
@@ -81,8 +82,8 @@ export function DevicesPage() {
   }, [data, q, filter, sort]);
 
   const scanning = actions.scan.isPending || !!data?.scanning;
-  const remove = (d: Device) => {
-    if (!window.confirm(`${deviceTitle(d)} vergeten? Is het toestel nog in je netwerk, dan komt het bij de volgende scan terug als nieuw toestel.`)) return;
+  const remove = async (d: Device) => {
+    if (!(await ask({ title: `${deviceTitle(d)} vergeten?`, text: 'Is het toestel nog in je netwerk, dan komt het bij de volgende scan terug als nieuw toestel.', action: 'Vergeten' }))) return;
     actions.remove.mutate(d.mac, { onSuccess: () => toast.success('Toestel vergeten.'), onError: (e) => toast.error(errorMessage(e)) });
   };
 
@@ -107,7 +108,7 @@ export function DevicesPage() {
           </>
         }
       />
-      <Card className="flex-1">
+      <Card className="flex-1 max-lg:flex-none">
         <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pt-4 sm:px-5">
           <div className="relative min-w-40 flex-1">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-subtle" />

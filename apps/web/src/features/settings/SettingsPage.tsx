@@ -43,7 +43,7 @@ export function SettingsPage() {
             {tab === t.id && (
               <motion.span
                 layoutId="settings-tab"
-                className="bg-brand absolute inset-0 rounded-full shadow-[0_6px_14px_-8px_var(--accent)]"
+                className="bg-brand absolute inset-0 rounded-full"
                 transition={{ type: 'spring', stiffness: 500, damping: 38 }}
               />
             )}

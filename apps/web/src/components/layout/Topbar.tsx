@@ -44,7 +44,7 @@ export function Topbar({ onSearch, onAdd, onShortcuts }: { onSearch: () => void;
       <button
         type="button"
         onClick={onAdd}
-        className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-white shadow-[0_8px_20px_-10px_var(--accent)] transition-transform hover:scale-105 active:scale-95"
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-white transition-[filter,transform] hover:brightness-110 active:scale-95"
         aria-label="Snel toevoegen"
         title="Snel toevoegen (+)"
       >
@@ -75,7 +75,7 @@ export function Topbar({ onSearch, onAdd, onShortcuts }: { onSearch: () => void;
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 exit={{ scale: 0 }}
-                className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-semibold text-white tabular ring-2 ring-white/70"
+                className="absolute top-1 right-1 grid h-4 min-w-4 place-items-center rounded-full bg-danger px-1 text-[10px] font-semibold text-white tabular ring-2 ring-[var(--surface)]"
                 aria-hidden
               >
                 {unread > 99 ? '99+' : unread}
